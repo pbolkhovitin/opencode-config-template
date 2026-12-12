@@ -133,6 +133,10 @@ try {
     if (Test-Path $srcInstr) {
         Copy-Item (Join-Path $srcInstr '*') (Join-Path $ConfigDir 'instructions') -Recurse -Force
     }
+    $srcTpl = Join-Path $RepoDir 'config\templates'
+    if (Test-Path $srcTpl) {
+        Copy-Item $srcTpl (Join-Path $ConfigDir 'templates') -Recurse -Force
+    }
     $srcSyncCfg = Join-Path $RepoDir 'opencode-synced.jsonc'
     if (Test-Path $srcSyncCfg) { Copy-Item $srcSyncCfg (Join-Path $ConfigDir 'opencode-synced.jsonc') -Force }
 

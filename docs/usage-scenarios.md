@@ -730,3 +730,31 @@ scripts/export-public.sh --push     # + push
 - **Забывать `opencode reload`** после правки проектного конфига.
 - **Держать `AGENTS.md` на 500 строк.** Он в контексте каждого запроса;
   длинное — в `docs/` или скиллы.
+
+---
+
+## 15. Сессии и подтверждения действий
+
+Контракт сессий создаётся автоматически при первом ходе в проекте:
+
+- `AGENT_CONTEXT.md`, `docs/ROADMAP.md`, `docs/SESSION_INDEX.md`,
+  `docs/SESSION_PLAYBOOK.md`;
+- существующие файлы не перезаписываются, старые сессии не удаляются;
+- ручной запуск — `/sessions-init`, аудит — `/sessions-audit`,
+  передача — `/handoff`;
+- `oc-session-check.py` пишет `docs/SESSION_AUDIT.md` и ставит pre-commit hook;
+- плагины `session-budget`, `session-ledger`, `permission-guard` работают
+  автоматически;
+- подробности — [project-sessions.md](project-sessions.md).
+
+Подтверждения:
+
+- все профили, кроме `ot`, работают с автоподтверждением;
+- `ask` только для `sudo`/`su`/`doas`/`pkexec` и критических команд
+  (диски, `rm -rf`, shutdown/reboot, force-git, prune, destroy);
+- `ot` спрашивает shell/edit/external_directory;
+- проект может ужесточить политику в `opencode.jsonc` (`permissions` с `ask`);
+  пресеты — `oc-project-init.py --policy standard|strict`;
+- `permission-guard` ловит sudo/критические команды в составных строках и
+  разрушающие MCP-инструменты;
+- подробности — [permissions.md](permissions.md).

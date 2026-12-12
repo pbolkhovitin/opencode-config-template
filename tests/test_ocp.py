@@ -21,6 +21,76 @@ def test_ocp_uses_standalone_server():
     assert "opencode --standalone" in script
 
 
+def test_ocp_has_server_modes():
+    """Режимы серверов: явный профиль, мульти-серверы, статус и остановка."""
+    script = Path("scripts/ocp").read_text()
+    for subcommand in ("serve", "switch", "status", "stop"):
+        assert subcommand in script
+    assert "--multi" in script
+    assert "-f|--foreground" in script
+    assert "OPENCODE_PASSWORD" in script
+
+
+def test_ocp_switches_profile_live():
+    """Профиль сервера меняется без рестарта: симлинк + opencode reload --server."""
+    script = Path("scripts/ocp").read_text()
+    assert "active-%s.json" in script
+    assert "reload --server" in script
+    assert "OCP_SERVE_BIN" in script
+    assert "ln -sfn" in script
+
+
+def test_ocp_prints_pairing_link():
+    """При запуске сервера печатается одноразовая ссылка сопряжения."""
+    script = Path("scripts/ocp").read_text()
+    assert "/auth/connect/" in script
+    assert "POST /api/pair" in script
+    assert "pairing:" in script
+    assert "pair_link" in script
+
+
+def test_ocp_has_access_command():
+    """ocp access: готовый список URL/паролей/pairing для web/Desktop."""
+    script = Path("scripts/ocp").read_text()
+    assert "access_cmd" in script
+    assert "access.txt" in script
+    assert "ocp access" in script
+    assert "access|pair" in script
+
+
+def test_ocp_multi_picker_marks_several_profiles():
+    script = Path("scripts/ocp").read_text()
+    assert "--multi" in script
+    assert "отметить несколько" in script
+    assert "ctrl-a:select-all" in script
+
+
+def test_ocp_server_state_is_private():
+    script = Path("scripts/ocp").read_text()
+    assert 'XDG_STATE_HOME' in script
+    assert "chmod 700" in script
+    assert "chmod 600" in script
+    assert "OCP_PASSWORD" in script
+
+
+def test_ocp_menu_lists_server_modes():
+    script = Path("scripts/ocp").read_text()
+    assert "opencode mode> " in script
+    for marker in ("сервер одного профиля", "несколько серверов", "сменить профиль"):
+        assert marker in script
+
+
+def test_ocp_server_ports_are_distinct():
+    import re
+
+    script = Path("scripts/ocp").read_text()
+    block = re.search(r"profile_port\(\) \{(.*?)\n\}", script, re.S)
+    assert block, "profile_port not found"
+    ports = re.findall(r"echo (\d+)", block.group(1))
+    assert len(ports) == 8
+    assert len(set(ports)) == 8
+
+
 def test_ocp_continues_last_session_by_default():
     """Запуск не должен создавать новую сессию каждый раз."""
     script = Path("scripts/ocp").read_text()
@@ -29,6 +99,12 @@ def test_ocp_continues_last_session_by_default():
     # явный выбор сессии отключает автоматический --continue
     for flag in ("-c", "--continue", "-s", "--session", "--session=*"):
         assert flag in script
+
+
+def test_tui_exports_profile_for_window_title():
+    """TUI получает имя профиля для заголовка окна."""
+    script = Path("scripts/ocp").read_text()
+    assert 'export OPENCODE_PROFILE="$choice"' in script
 
 
 def test_profile_aliases_use_standalone_server_and_continue():

@@ -53,7 +53,8 @@ Dry run — no changes will be made.
   actions:
     - install/verify opencode CLI
     - clone or update config repo
-    - deploy default config, instructions and skills (config/skills)
+    - deploy default config, instructions, skills and project-session templates
+    - install oc-session-init.py, oc-handoff.py, oc-session-check.py and create the session contract in projects
     - deploy named profiles (.jsonc -> opencode.json)
     - install GitLab/GitHub MCP Vault launchers (gitlab-mcp-vault, github-mcp-vault)
     - install plugins and CLI tools
@@ -71,6 +72,21 @@ fi
 if [[ -f "$REPO_DIR/scripts/oc-project-init.py" ]]; then
     install -m 755 "$REPO_DIR/scripts/oc-project-init.py" "$LOCAL_BIN/oc-project-init.py"
     ok "oc-project-init installed to $LOCAL_BIN"
+fi
+
+if [[ -f "$REPO_DIR/scripts/oc-session-init.py" ]]; then
+    install -m 755 "$REPO_DIR/scripts/oc-session-init.py" "$LOCAL_BIN/oc-session-init.py"
+    ok "oc-session-init installed to $LOCAL_BIN"
+fi
+
+if [[ -f "$REPO_DIR/scripts/oc-handoff.py" ]]; then
+    install -m 755 "$REPO_DIR/scripts/oc-handoff.py" "$LOCAL_BIN/oc-handoff.py"
+    ok "oc-handoff installed to $LOCAL_BIN"
+fi
+
+if [[ -f "$REPO_DIR/scripts/oc-session-check.py" ]]; then
+    install -m 755 "$REPO_DIR/scripts/oc-session-check.py" "$LOCAL_BIN/oc-session-check.py"
+    ok "oc-session-check installed to $LOCAL_BIN"
 fi
 
 if [[ -f "$REPO_DIR/scripts/gitlab-mcp-vault" ]]; then
@@ -234,6 +250,11 @@ fi
 if [ -d "$REPO_DIR/config/instructions" ]; then
     rsync -a "$REPO_DIR/config/instructions/" "$OPENCODE_CONFIG/instructions/"
     ok "  instructions/ deployed"
+fi
+if [ -d "$REPO_DIR/config/templates" ]; then
+    mkdir -p "$OPENCODE_CONFIG/templates"
+    cp -a "$REPO_DIR/config/templates/." "$OPENCODE_CONFIG/templates/"
+    ok "  templates/ deployed (project-session contract)"
 fi
 if [ -d "$REPO_DIR/config/plugins" ]; then
     mkdir -p "$OPENCODE_CONFIG/plugins"

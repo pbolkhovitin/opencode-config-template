@@ -1,0 +1,82 @@
+<mxfile host="drawio" agent="drawio-diagrams" version="29.5.2">
+  <diagram id="architecture-template" name="Architecture">
+    <mxGraphModel dx="3807" dy="2140" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Presentation layer" style="whiteSpace=wrap;strokeWidth=2;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="70" y="60" width="680" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="Web client" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="160" y="105" width="160" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="Mobile app" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="500" y="105" width="160" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="" style="curved=1;startArrow=none;endArrow=none;html=1;" parent="1" source="3" target="4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="Business logic" style="whiteSpace=wrap;strokeWidth=2;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="70" y="230" width="680" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="Core service A" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="120" y="295" width="150" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="Core service B" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="335" y="295" width="150" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="Auth component" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="550" y="295" width="120" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="" style="curved=1;startArrow=none;endArrow=none;html=1;" parent="1" source="7" target="8" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="" style="curved=1;startArrow=none;endArrow=none;html=1;" parent="1" source="8" target="9" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="Data access" style="whiteSpace=wrap;strokeWidth=2;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="70" y="430" width="680" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="Repository" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="190" y="472" width="160" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="Cache access" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="430" y="472" width="160" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="" style="curved=1;startArrow=none;endArrow=none;html=1;" parent="1" source="13" target="14" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="Data storage" style="whiteSpace=wrap;strokeWidth=2;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="70" y="590" width="680" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="MySQL" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="200" y="640" width="130" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="Redis" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="470" y="640" width="130" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="request / response" style="curved=1;startArrow=none;endArrow=block;html=1;" parent="1" source="3" target="7" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="240" y="200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="20" value="data access" style="curved=1;startArrow=none;endArrow=block;html=1;" parent="1" source="8" target="13" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="405" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="21" value="cache read / write" style="curved=1;startArrow=none;endArrow=block;html=1;" parent="1" source="14" target="18" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="510" y="570" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

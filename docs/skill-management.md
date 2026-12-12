@@ -2,7 +2,7 @@
 
 Скиллы — единый каталог в репозитории (`config/skills/`), который раскладывается
 в `~/.config/opencode/skills/` и подключается профилями через `skills.paths`
-и allowlist `permission.skill`.
+и allowlist навыков в `permissions`.
 
 ## Модель
 
@@ -11,7 +11,7 @@
 | Канонический источник | `config/skills/<name>/SKILL.md` (+ `scripts/`, `references/`) |
 | Куда ставится | `~/.config/opencode/skills/<name>/` |
 | Как подключается | `skills.paths: ["~/.config/opencode/skills"]` в каждом профиле |
-| Кто видит скилл | только профили, где имя есть в allowlist `permission.skill` |
+| Кто видит скилл | только профили, где имя разрешено правилом `skill` в `permissions` |
 | Валидация | `tests/test_skills.py`, `tests/test_profiles_structure.py`, `tests/validate_configs.py` |
 
 Скиллы лежат в git и синкаются вместе с конфигом — отдельного установщика
@@ -38,7 +38,7 @@
 
 Правила:
 
-- `"*": "deny"` обязателен — иначе в сессию попадут все 99 описаний скиллов,
+- `"*": "deny"` обязателен — иначе в сессию попадут все 103 описания скиллов,
   это лишние токены и риск случайной активации.
 - В allowlist попадают **только существующие** имена из `config/skills/`.
   Валидатор и тесты падают, если указан несуществующий скилл.
@@ -52,15 +52,15 @@
 
 | Профиль | Всего | Дополнительно к ядру |
 |---|---|---|
-| `dev` | 39 | `accessibility-a11y`, `agent-vault`, `brainstorming`, `devops-rollout-plan`, `docker-build-strategies`, `docker-kubernetes`, `fastapi-python`, `find-skills`, `finishing-a-development-branch`, `jwt-security`, `log-analysis`, `nextjs-react-typescript`, `postgresql-optimization`, `postgresql-table-design`, `python`, `python-cybersecurity-tool-development`, `requesting-code-review`, `security-audit`, `security-docker`, `security-secrets`, `supabase-postgres-best-practices`, `test-driven-development`, `web-scraping`, `webapp-testing` |
-| `infra` | 38 | `agent-vault`, `alerting-oncall`, `ansible-validator`, `devops-rollout-plan`, `devops-troubleshooter`, `docker-build-strategies`, `docker-kubernetes`, `find-skills`, `incident-runbook-templates`, `kpi-dashboard-design`, `log-analysis`, `oncall-irm`, `postgresql-optimization`, `postgresql-table-design`, `postmortem-writer`, `proxmox-admin`, `security-audit`, `security-docker`, `security-secrets`, `supabase-postgres-best-practices`, `terraform-skill`, `traffic-analysis-pcap`, `wireshark-analysis` |
+| `dev` | 40 | `accessibility-a11y`, `agent-vault`, `brainstorming`, `devops-rollout-plan`, `docker-build-strategies`, `docker-kubernetes`, `drawio-diagrams`, `fastapi-python`, `find-skills`, `finishing-a-development-branch`, `jwt-security`, `log-analysis`, `nextjs-react-typescript`, `postgresql-optimization`, `postgresql-table-design`, `python`, `python-cybersecurity-tool-development`, `requesting-code-review`, `security-audit`, `security-docker`, `security-secrets`, `supabase-postgres-best-practices`, `test-driven-development`, `web-scraping`, `webapp-testing` |
+| `infra` | 39 | `agent-vault`, `alerting-oncall`, `ansible-validator`, `devops-rollout-plan`, `devops-troubleshooter`, `docker-build-strategies`, `docker-kubernetes`, `drawio-diagrams`, `find-skills`, `incident-runbook-templates`, `kpi-dashboard-design`, `log-analysis`, `oncall-irm`, `postgresql-optimization`, `postgresql-table-design`, `postmortem-writer`, `proxmox-admin`, `security-audit`, `security-docker`, `security-secrets`, `supabase-postgres-best-practices`, `terraform-skill`, `traffic-analysis-pcap`, `wireshark-analysis` |
 | `net` | 35 | `active-network-recon`, `agent-vault`, `analyzing-network-traffic-with-wireshark`, `configuring-pfsense-firewall-rules`, `docker-kubernetes`, `enumerating-network-services`, `find-skills`, `homelab-vlan-segmentation`, `log-analysis`, `mikrotik-routeros-rsc`, `network-101`, `openwrt-config`, `openwrt-image-build`, `openwrt-procd-init`, `podkop-openwrt-guide`, `routeros-fundamentals`, `security-audit`, `security-secrets`, `traffic-analysis-pcap`, `wireshark-analysis` |
 | `sec` | 46 | `agent-vault`, `analyzing-network-traffic-with-wireshark`, `ctf-crypto`, `ctf-forensics`, `ctf-malware`, `ctf-osint`, `ctf-pwn`, `ctf-reverse`, `ctf-web`, `exploit-dev-expert`, `find-skills`, `jwt-security`, `log-analysis`, `malware-analyst`, `memory-forensics-volatility`, `mode-exploit`, `mode-pentest`, `penetration-testing`, `pentest-expert`, `python-cybersecurity-tool-development`, `reverse-engineer`, `security-audit`, `security-docker`, `security-secrets`, `smtp-penetration-testing`, `sqlmap-database-pentesting`, `steganography-techniques`, `threat-intel`, `traffic-analysis-pcap`, `web-security-expert`, `wireshark-analysis` |
 | `ot` | 20 | `analyzing-network-traffic-with-wireshark`, `security-audit`, `traffic-analysis-pcap`, `wireshark-analysis`, `ot-network-audit` (набор намеренно узкий: least privilege) |
 | `mgnt` | 21 | `agent-vault`, `brainstorming`, `breakdown-epic-pm`, `find-skills`, `requesting-code-review`, `to-prd` |
-| `design` | 27 | `accessibility-a11y`, `agent-vault`, `brainstorming`, `design-toolkit`, `find-skills`, `finishing-a-development-branch`, `kpi-dashboard-design`, `nextjs-react-typescript`, `requesting-code-review`, `test-driven-development`, `web-scraping`, `webapp-testing` |
+| `design` | 28 | `accessibility-a11y`, `agent-vault`, `brainstorming`, `design-toolkit`, `drawio-diagrams`, `find-skills`, `finishing-a-development-branch`, `kpi-dashboard-design`, `nextjs-react-typescript`, `requesting-code-review`, `test-driven-development`, `web-scraping`, `webapp-testing` |
 
-Точный список — в `permission.skill` соответствующего `opencode.jsonc`;
+Точный список — в правилах `skill` массива `permissions` соответствующего `opencode.jsonc`;
 это единственный источник истины.
 
 ## Добавить скилл

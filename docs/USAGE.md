@@ -192,6 +192,106 @@ OpenCode Desktop на Windows может подключаться к WSL нап�
 | Правило | визуальная приёмка — только `@visual-qa`, read-only |
 | Назначение | арт-дирекшн, дизайн-система, вёрстка, скриншот-приёмка |
 
+## Серверы по профилям (web/Desktop)
+
+`ocp` умеет поднимать `opencode serve` в выбранном профиле. Сервер сам читает
+`OPENCODE_CONFIG`, поэтому профиль применяется без `--standalone`:
+
+```bash
+ocp serve infra              # один сервер, в фоне
+ocp serve -f infra           # на переднем плане (Ctrl+C — стоп)
+ocp serve --multi dev,infra  # несколько профилей одновременно
+ocp status                   # URL, пароль, PID, лог
+ocp access                   # ссылки сопряжения + пароли для всех серверов
+ocp stop all
+```
+
+Без аргументов `ocp` открывает fzf-меню режимов:
+
+| Режим | Что делает |
+|-------|-----------|
+| `tui` | TUI в профиле (`opencode --standalone`) |
+| `serve` | один сервер профиля для web/Desktop |
+| `multi` | несколько серверов с разными профилями сразу (TAB — отметить, Enter — запустить) |
+| `switch` | сменить профиль работающего сервера на лету |
+| `status` | запущенные серверы, URL и пароли |
+| `access` | ссылки сопряжения и пароли для всех серверов (web/Desktop) |
+| `stop` | остановить сервер(ы) |
+
+Порты по умолчанию (занятый сдвигается вверх):
+
+| default | dev | infra | net | sec | ot | mgnt | design |
+|---------|-----|-------|-----|-----|----|------|--------|
+| 4100 | 4101 | 4102 | 4103 | 4104 | 4105 | 4106 | 4107 |
+
+Подключение:
+
+- **web** — открыть `http://127.0.0.1:<port>`, пользователь `opencode` + пароль
+  из `ocp status`;
+- **Desktop** — Settings → Servers → Add server → URL и пароль;
+- **CLI** — `OPENCODE_PASSWORD=<пароль> opencode --server http://127.0.0.1:<port>`.
+
+**Ссылка сопряжения.** При запуске сервера (и в `ocp access`) печатается
+одноразовая ссылка вида
+`http://127.0.0.1:<port>/auth/connect/<code>` — действует 5 минут. Она
+предназначена для Desktop/приложения: GET возвращает JSON-токен, а не
+HTML-страницу, поэтому в браузере выглядит как JSON или 401 (если ссылка уже
+использована/просрочена). Для web открывайте URL сервера и входите по паролю.
+Новая ссылка: `ocp access <profile|port>`, пароль для API — из `ocp status`.
+
+**Преднастройка web/Desktop на несколько серверов.** Порты и пароли стабильны:
+порт профиля фиксирован (таблица выше), пароль генерируется один раз и
+переиспользуется после рестарта. Поэтому каждый сервер достаточно добавить в
+Desktop один раз (Settings → Servers → Add server → URL + пароль), а в web —
+сохранить закладки. `ocp access` собирает готовый список всех запущенных
+серверов (URL, пользователь, пароль, pairing-ссылка) и сохраняет его в
+`${XDG_STATE_HOME:-~/.local/state}/opencode/serve/access.txt` (права 600).
+
+**Смена профиля на лету.** `ocp switch <profile>` (или режим `switch` в меню)
+не перезапускает сервер: `OPENCODE_CONFIG` указывает на симлинк
+`$XDG_STATE_HOME/opencode/serve/active-<port>.json`, скрипт переключает симлинк
+и вызывает `opencode reload --server`. Сессии сохраняются, MCP и агенты
+догружаются несколько секунд.
+
+**Сборка без web UI.** В dev-сборках OpenCode (например,
+`v0.0.0-dev-*`) web UI может отсутствовать: `/` отдаёт 404, а `/api/*`
+работает. В этом случае серверы для браузера запускайте стабильной сборкой,
+не меняя CLI/Desktop:
+
+```bash
+OCP_SERVE_BIN=~/.opencode/bin/opencode-2.3.2.bak ocp serve dev
+ocp status
+```
+
+`OCP_SERVE_BIN` также используется для `ocp switch` (reload) и pairing-запросов.
+Если переменная не задана, берётся `opencode` из `PATH`. Чтобы не указывать её
+каждый раз, создайте локальный `~/.config/opencode/ocp.conf`:
+
+```bash
+OCP_SERVE_BIN="$HOME/.opencode/bin/opencode-2.3.2.bak"
+```
+
+Файл читается при каждом запуске `ocp` и не синкается.
+
+Состояние (`<port>.state`, `<port>.log`) хранится в
+`${XDG_STATE_HOME:-~/.local/state}/opencode/serve` с правами 700/600. Пароль
+генерируется один раз на порт и переиспользуется, чтобы Desktop/web
+переподключались после рестарта; `OPENCODE_PASSWORD` в окружении имеет
+приоритет.
+
+Сессии по умолчанию общие для всех серверов (одна БД). Это удобно для
+последовательной работы, но при одновременном выполнении задач в разных
+профилях возможны гонки: OpenCode не рассчитан на несколько независимых
+серверов-писателей на одной SQLite. Для параллельной работы задайте отдельную
+БД на профиль:
+
+```bash
+OPENCODE_DB=~/.local/share/opencode/profiles/infra.db ocp serve infra
+```
+
+Архитектура оркестратора с маршрутизацией задач, изоляцией профилей и
+вариантами общей/раздельных БД — [architecture-profile-server-orchestration.md](architecture-profile-server-orchestration.md).
+
 ## Проект с несколькими профилями
 
 Если проекту нужны роли из двух профилей (например, `dev` и `infra`), не
@@ -214,6 +314,7 @@ ocp dev
 | Переменная | Назначение |
 |-----------|-----------|
 | `OPENCODE_CONFIG` | путь к конфигу профиля; выставляется `ocp` и алиасами `oc-*` |
+| `OPENCODE_PROFILE` | имя профиля для заголовка окна TUI (профиль, затем `OC` и сессия); выставляется `ocp`; нужна сборка OpenCode с поддержкой профиля в заголовке |
 | `OPENCODE_PASSWORD` | фиксированный пароль для `opencode serve` (опционально) |
 | `OPENCODE_CLIENT` | тип клиента; Desktop выставляет `desktop` для WSL-сервера |
 
@@ -338,7 +439,7 @@ oc-mgnt              # mgnt profile
 | postgres | dev, infra, mgnt | `npx @yawlabs/postgres-mcp` | DATABASE_URL |
 | playwright | dev, mgnt, ot | `npx @playwright/mcp@latest --browser=firefox` | Firefox |
 | filesystem | dev, net, ot | `npx @modelcontextprotocol/server-filesystem` | Node.js |
-| duckduckgo | dev, net, ot | `npx ddg-mcp-search` | — |
+| duckduckgo | net, ot | `npx ddg-mcp-search` | — |
 | github | dev | `github-mcp-vault` | Vault: `github YOUR_ORG pat`, Docker image |
 | gitlab-work | dev, infra | `gitlab-mcp-vault work` | Vault: `gitlab.example.com PAT` |
 | gitlab-official-yandex | dev, infra | `gitlab-mcp-vault yandex` | Vault: `gitlab official yandex pat` |
@@ -408,7 +509,7 @@ oc-mgnt              # mgnt profile
 ## Skills
 
 Все профили используют единый каталог `~/.config/opencode/skills/` (`skills.paths`),
-allowlist скиллов задаётся в `permission.skill` каждого профиля. Всего **98** скиллов
+allowlist скиллов задаётся правилами `skill` в `permissions` каждого профиля. Всего **103** скилла
 в `config/skills/`; в контекст профиля попадают только разрешённые (15–46).
 
 Набор **caveman** (8 скиллов):

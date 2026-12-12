@@ -60,6 +60,7 @@ if [ "$PROFILE" = "default" ]; then
     copy_file "$REPO_DIR/config/opencode.json" "$DEST/opencode.json"
     copy_file "$REPO_DIR/config/AGENTS.md" "$DEST/AGENTS.md"
     sync_tree "$REPO_DIR/config/instructions" "$DEST/instructions"
+    sync_tree "$REPO_DIR/config/templates" "$DEST/templates"
     sync_tree "$REPO_DIR/config/command" "$DEST/command"
     sync_tree "$REPO_DIR/config/skills" "$DEST/skills"
 else

@@ -18,7 +18,10 @@ def test_default_profile_single_plugin_registration():
     cfg = load_jsonc(Path("config/opencode.json"))
     assert "plugin" not in cfg  # legacy V1-ключ
     assert len(cfg["plugins"]) == len(set(cfg["plugins"]))
-    assert cfg.get("permission", {}).get("supermemory_recall") == "allow"
+    assert any(
+        rule.get("action") == "supermemory_recall" and rule.get("effect") == "allow"
+        for rule in cfg.get("permissions", [])
+    )
 
 
 def test_supermemory_commands_are_deployed():

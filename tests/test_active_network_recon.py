@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from tests.validate_configs import load_jsonc
+from tests.validate_configs import load_jsonc, skill_allowlist
 
 
 def test_skill_documents_safe_active_recon():
@@ -16,7 +16,7 @@ def test_skill_documents_safe_active_recon():
 
 def test_net_profile_allows_active_recon():
     config = load_jsonc(Path("profiles/net/opencode.jsonc"))
-    allow = config["permission"]["skill"]
+    allow = skill_allowlist(config)
     assert allow["*"] == "deny"
     assert allow["active-network-recon"] == "allow"
 

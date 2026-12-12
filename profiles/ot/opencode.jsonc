@@ -20,7 +20,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/ot-protocol-analyst.md}",
       "permission": {
-        "edit": "allow",
+        "edit": "ask",
         "bash": "ask"
       }
     },
@@ -40,7 +40,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/ot-vuln-researcher.md}",
       "permission": {
-        "edit": "allow",
+        "edit": "ask",
         "bash": "ask"
       }
     },
@@ -50,7 +50,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/ot-incident-responder.md}",
       "permission": {
-        "edit": "allow",
+        "edit": "ask",
         "bash": "ask"
       }
     },
@@ -60,13 +60,14 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/ot-network-designer.md}",
       "permission": {
-        "edit": "allow",
+        "edit": "ask",
         "bash": "ask"
       }
     }
   },
   "instructions": [
     "instructions/context-protocol.md",
+    "instructions/project-sessions.md",
     "AGENTS.md",
     "instructions/ot-safety.md"
   ],
@@ -76,33 +77,45 @@
     ]
   },
   "autoupdate": "notify",
-  "permission": {
-    "bash": "ask",
-    "edit": "ask",
-    "skill": {
-      "*": "deny",
-      "analyzing-network-traffic-with-wireshark": "allow",
-      "cavecrew": "allow",
-      "caveman": "allow",
-      "caveman-commit": "allow",
-      "caveman-compress": "allow",
-      "caveman-help": "allow",
-      "caveman-review": "allow",
-      "caveman-stats": "allow",
-      "code-review-and-quality": "allow",
-      "compress": "allow",
-      "debugging-and-error-recovery": "allow",
-      "dispatching-parallel-agents": "allow",
-      "grill-me": "allow",
-      "ot-network-audit": "allow",
-      "security-audit": "allow",
-      "systematic-debugging": "allow",
-      "traffic-analysis-pcap": "allow",
-      "verification-before-completion": "allow",
-      "wireshark-analysis": "allow",
-      "writing-plans": "allow"
-    }
-  },
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "ask" },
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "webfetch", "resource": "*", "effect": "allow" },
+    { "action": "websearch", "resource": "*", "effect": "allow" },
+    { "action": "question", "resource": "*", "effect": "allow" },
+    { "action": "subagent", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "*", "effect": "deny" },
+    { "action": "skill", "resource": "rex", "effect": "allow" },
+
+    { "action": "skill", "resource": "analyzing-network-traffic-with-wireshark", "effect": "allow" },
+    { "action": "skill", "resource": "cavecrew", "effect": "allow" },
+    { "action": "skill", "resource": "caveman", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-commit", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-compress", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-help", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-review", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-stats", "effect": "allow" },
+    { "action": "skill", "resource": "code-review-and-quality", "effect": "allow" },
+    { "action": "skill", "resource": "compress", "effect": "allow" },
+    { "action": "skill", "resource": "debugging-and-error-recovery", "effect": "allow" },
+    { "action": "skill", "resource": "dispatching-parallel-agents", "effect": "allow" },
+    { "action": "skill", "resource": "grill-me", "effect": "allow" },
+    { "action": "skill", "resource": "ot-network-audit", "effect": "allow" },
+    { "action": "skill", "resource": "security-audit", "effect": "allow" },
+    { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+    { "action": "skill", "resource": "traffic-analysis-pcap", "effect": "allow" },
+    { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+    { "action": "skill", "resource": "wireshark-analysis", "effect": "allow" },
+    { "action": "skill", "resource": "writing-plans", "effect": "allow" },
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "edit", "resource": "*", "effect": "ask" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" }
+  ],
   "snapshot": true,
   "watcher": {
     "ignore": [

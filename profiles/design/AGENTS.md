@@ -31,6 +31,21 @@ Mermaid: нужен Chromium 1254 из `~/.cache/ms-playwright`
 
 Наборы MCP на сессию скрываются командой `/mcp` (плагин `opencode-mcp-sets`).
 
+## Библиотека макетов Penpot
+
+Официальный репозиторий `penpot/penpot-files` — **143 `.penpot`-файла, ~2 ГБ**:
+дашборды, дизайн-системы (shadcn/ui, Ant Design, Material 3, Bootstrap, CoreUI),
+иконки, графики, мобильные паттерны и шаблоны.
+
+- Индекс для поиска: [`instructions/penpot-files.tsv`](instructions/penpot-files.tsv)
+  (размер + путь, 143 записи). Например:
+  `grep -iE 'dashboard|admin|table|chart' instructions/penpot-files.tsv`.
+- Как скачать, прочитать без импорта и импортировать: [`instructions/penpot-files.md`](instructions/penpot-files.md).
+- `.penpot` — это zip; `manifest.json` и `files/*/pages/*.json` читаются через
+  `unzip` + `jq` без запуска Penpot.
+- Лицензия репозитория CC BY 4.0, но у части файлов свои `.LICENSE`;
+  SnowUI/ByeWind — коммерческий кит, его ассеты не переиспользовать без покупки.
+
 ## Плагины
 
 - **opencode-gpt-imagegen** — `gpt-image-2` через подписку ChatGPT, референсные

@@ -1,0 +1,45 @@
+<mxfile host="drawio" agent="drawio-diagrams" version="27.0.9">
+  <diagram id="state-template" name="State machine">
+    <mxGraphModel dx="761" dy="510" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="" style="ellipse;fillColor=strokeColor;" parent="1" vertex="1">
+          <mxGeometry x="360" y="20" width="16" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="State: Initial&amp;#xa;Code: S1&amp;#xa;Actions: submit / cancel&amp;#xa;Actor: user" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="260" y="80" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="State: In progress&amp;#xa;Code: S2&amp;#xa;Actions: review / complete&amp;#xa;Actor: admin" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="60" y="260" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="State: Done&amp;#xa;Code: S3&amp;#xa;Actions: none&amp;#xa;Actor: none" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="60" y="440" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="State: Cancelled&amp;#xa;Code: S4&amp;#xa;Actions: none&amp;#xa;Actor: none" style="whiteSpace=wrap;strokeWidth=2;html=1;" parent="1" vertex="1">
+          <mxGeometry x="450" y="260" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="" style="curved=1;startArrow=none;endArrow=block;html=1;" parent="1" source="2" target="3" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="submit" style="curved=1;startArrow=none;endArrow=block;html=1;" parent="1" source="3" target="4" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="190" y="225" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9" value="complete" style="curved=1;startArrow=none;endArrow=block;html=1;" parent="1" source="4" target="5" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="cancel" style="curved=1;startArrow=none;endArrow=block;html=1;" parent="1" source="3" target="6" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="225" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

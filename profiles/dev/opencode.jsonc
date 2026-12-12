@@ -30,8 +30,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/senior-python-dev.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "senior-js-ts-dev": {
@@ -40,8 +39,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/senior-js-ts-dev.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "senior-php-dev": {
@@ -50,8 +48,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/senior-php-dev.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "senior-cpp-dev": {
@@ -60,8 +57,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/senior-cpp-dev.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "senior-java-dev": {
@@ -70,8 +66,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/senior-java-dev.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "senior-go-dev": {
@@ -80,8 +75,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/senior-go-dev.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "senior-rust-dev": {
@@ -90,8 +84,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/senior-rust-dev.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "senior-nextjs-dev": {
@@ -100,8 +93,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/senior-nextjs-dev.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "appsec-auditor": {
@@ -110,8 +102,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/appsec-auditor.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "security-tool-developer": {
@@ -120,8 +111,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/security-tool-developer.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "code-reviewer": {
@@ -139,13 +129,13 @@
       "mode": "subagent",
       "temperature": 0.1,
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     }
   },
   "instructions": [
     "instructions/context-protocol.md",
+    "instructions/project-sessions.md",
     "AGENTS.md",
     "instructions/bash.md",
     "instructions/c-cpp.md",
@@ -166,52 +156,104 @@
     ]
   },
   "autoupdate": "notify",
-  "permission": {
-    "bash": "ask",
-    "edit": "ask",
-    "skill": {
-      "*": "deny",
-      "accessibility-a11y": "allow",
-      "agent-vault": "allow",
-      "brainstorming": "allow",
-      "cavecrew": "allow",
-      "caveman": "allow",
-      "caveman-commit": "allow",
-      "caveman-compress": "allow",
-      "caveman-help": "allow",
-      "caveman-review": "allow",
-      "caveman-stats": "allow",
-      "code-review-and-quality": "allow",
-      "compress": "allow",
-      "debugging-and-error-recovery": "allow",
-      "devops-rollout-plan": "allow",
-      "dispatching-parallel-agents": "allow",
-      "docker-build-strategies": "allow",
-      "docker-kubernetes": "allow",
-      "fastapi-python": "allow",
-      "find-skills": "allow",
-      "finishing-a-development-branch": "allow",
-      "grill-me": "allow",
-      "jwt-security": "allow",
-      "log-analysis": "allow",
-      "nextjs-react-typescript": "allow",
-      "postgresql-optimization": "allow",
-      "postgresql-table-design": "allow",
-      "python": "allow",
-      "python-cybersecurity-tool-development": "allow",
-      "requesting-code-review": "allow",
-      "security-audit": "allow",
-      "security-docker": "allow",
-      "security-secrets": "allow",
-      "supabase-postgres-best-practices": "allow",
-      "systematic-debugging": "allow",
-      "test-driven-development": "allow",
-      "verification-before-completion": "allow",
-      "web-scraping": "allow",
-      "webapp-testing": "allow",
-      "writing-plans": "allow"
-    }
-  },
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "shell", "resource": "sudo", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "command sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "/usr/bin/sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "su", "effect": "ask" },
+    { "action": "shell", "resource": "su *", "effect": "ask" },
+    { "action": "shell", "resource": "doas *", "effect": "ask" },
+    { "action": "shell", "resource": "pkexec *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -fr *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -r -f *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -f -r *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -r *", "effect": "ask" },
+    { "action": "shell", "resource": "rm --recursive *", "effect": "ask" },
+    { "action": "shell", "resource": "rm --force --recursive *", "effect": "ask" },
+    { "action": "shell", "resource": "dd *", "effect": "ask" },
+    { "action": "shell", "resource": "mkfs*", "effect": "ask" },
+    { "action": "shell", "resource": "wipefs *", "effect": "ask" },
+    { "action": "shell", "resource": "fdisk *", "effect": "ask" },
+    { "action": "shell", "resource": "sfdisk *", "effect": "ask" },
+    { "action": "shell", "resource": "parted *", "effect": "ask" },
+    { "action": "shell", "resource": "nvme format *", "effect": "ask" },
+    { "action": "shell", "resource": "blkdiscard *", "effect": "ask" },
+    { "action": "shell", "resource": "shred *", "effect": "ask" },
+    { "action": "shell", "resource": "cryptsetup *", "effect": "ask" },
+    { "action": "shell", "resource": "shutdown *", "effect": "ask" },
+    { "action": "shell", "resource": "reboot *", "effect": "ask" },
+    { "action": "shell", "resource": "poweroff *", "effect": "ask" },
+    { "action": "shell", "resource": "halt *", "effect": "ask" },
+    { "action": "shell", "resource": "systemctl reboot *", "effect": "ask" },
+    { "action": "shell", "resource": "systemctl poweroff *", "effect": "ask" },
+    { "action": "shell", "resource": "systemctl halt *", "effect": "ask" },
+    { "action": "shell", "resource": "git push --force*", "effect": "ask" },
+    { "action": "shell", "resource": "git push -f*", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "git clean -f*", "effect": "ask" },
+    { "action": "shell", "resource": "git clean -fd*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch -D*", "effect": "ask" },
+    { "action": "shell", "resource": "docker system prune*", "effect": "ask" },
+    { "action": "shell", "resource": "docker volume rm *", "effect": "ask" },
+    { "action": "shell", "resource": "docker rm -f *", "effect": "ask" },
+    { "action": "shell", "resource": "podman system prune*", "effect": "ask" },
+    { "action": "shell", "resource": "podman volume rm *", "effect": "ask" },
+    { "action": "shell", "resource": "podman rm -f *", "effect": "ask" },
+    { "action": "shell", "resource": "qm destroy *", "effect": "ask" },
+    { "action": "shell", "resource": "pct destroy *", "effect": "ask" },
+    { "action": "shell", "resource": "zfs destroy *", "effect": "ask" },
+    { "action": "shell", "resource": "terraform destroy*", "effect": "ask" },
+    { "action": "shell", "resource": "tofu destroy*", "effect": "ask" },
+    { "action": "skill", "resource": "*", "effect": "deny" },
+    { "action": "skill", "resource": "rex", "effect": "allow" },
+
+    { "action": "skill", "resource": "accessibility-a11y", "effect": "allow" },
+    { "action": "skill", "resource": "agent-vault", "effect": "allow" },
+    { "action": "skill", "resource": "brainstorming", "effect": "allow" },
+    { "action": "skill", "resource": "cavecrew", "effect": "allow" },
+    { "action": "skill", "resource": "caveman", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-commit", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-compress", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-help", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-review", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-stats", "effect": "allow" },
+    { "action": "skill", "resource": "code-review-and-quality", "effect": "allow" },
+    { "action": "skill", "resource": "compress", "effect": "allow" },
+    { "action": "skill", "resource": "debugging-and-error-recovery", "effect": "allow" },
+    { "action": "skill", "resource": "devops-rollout-plan", "effect": "allow" },
+    { "action": "skill", "resource": "dispatching-parallel-agents", "effect": "allow" },
+    { "action": "skill", "resource": "docker-build-strategies", "effect": "allow" },
+    { "action": "skill", "resource": "docker-kubernetes", "effect": "allow" },
+    { "action": "skill", "resource": "drawio-diagrams", "effect": "allow" },
+    { "action": "skill", "resource": "fastapi-python", "effect": "allow" },
+    { "action": "skill", "resource": "find-skills", "effect": "allow" },
+    { "action": "skill", "resource": "finishing-a-development-branch", "effect": "allow" },
+    { "action": "skill", "resource": "grill-me", "effect": "allow" },
+    { "action": "skill", "resource": "jwt-security", "effect": "allow" },
+    { "action": "skill", "resource": "log-analysis", "effect": "allow" },
+    { "action": "skill", "resource": "nextjs-react-typescript", "effect": "allow" },
+    { "action": "skill", "resource": "postgresql-optimization", "effect": "allow" },
+    { "action": "skill", "resource": "postgresql-table-design", "effect": "allow" },
+    { "action": "skill", "resource": "python", "effect": "allow" },
+    { "action": "skill", "resource": "python-cybersecurity-tool-development", "effect": "allow" },
+    { "action": "skill", "resource": "requesting-code-review", "effect": "allow" },
+    { "action": "skill", "resource": "security-audit", "effect": "allow" },
+    { "action": "skill", "resource": "security-docker", "effect": "allow" },
+    { "action": "skill", "resource": "security-secrets", "effect": "allow" },
+    { "action": "skill", "resource": "supabase-postgres-best-practices", "effect": "allow" },
+    { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+    { "action": "skill", "resource": "test-driven-development", "effect": "allow" },
+    { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+    { "action": "skill", "resource": "web-scraping", "effect": "allow" },
+    { "action": "skill", "resource": "webapp-testing", "effect": "allow" },
+    { "action": "skill", "resource": "writing-plans", "effect": "allow" }
+  ],
   "snapshot": true,
   "watcher": {
     "ignore": [
@@ -265,6 +307,14 @@
         },
         "disabled": false
       },
+      "telegram": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8766/mcp",
+        "headers": {
+          "Authorization": "{file:~/.local/state/tg-mcp/http-auth}"
+        },
+        "disabled": false
+      },
       "brave-search": {
         "type": "local",
         "command": [
@@ -276,15 +326,6 @@
           "BRAVE_API_KEY": "{env:BRAVE_API_KEY}"
         },
         "disabled": true
-      },
-      "duckduckgo": {
-        "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "ddg-mcp-search"
-        ],
-        "disabled": false
       },
       "ssh": {
         "type": "local",

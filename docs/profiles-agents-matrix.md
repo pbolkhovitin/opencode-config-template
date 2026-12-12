@@ -8,7 +8,7 @@
 | Профиль | Алиас | Модель | MCP | Агенты (primary) | Агенты (subagent) | Когда использовать |
 |---|---|---|---|---|---|---|
 | `default` | `oc` | `anthropic/claude-sonnet-4-5` | — | — | — | Общие задачи, текст, планирование, быстрые правки без MCP |
-| `dev` | `oc-dev` | `anthropic/claude-sonnet-4-5` | postgres, docker, playwright, filesystem, brave-search (off), duckduckgo, ssh, github, gitlab-official-yandex, gitlab-work, gitlab-personal (off) | `feature-planner`, `code-architect`, `senior-python-dev`, `senior-js-ts-dev`, `senior-php-dev`, `senior-cpp-dev`, `senior-java-dev`, `senior-go-dev`, `senior-rust-dev`, `senior-nextjs-dev`, `appsec-auditor`, `security-tool-developer` | `code-reviewer`, `platform-engineer` | Разработка на любом стеке: архитектура → TDD → реализация → ревью |
+| `dev` | `oc-dev` | `anthropic/claude-sonnet-4-5` | postgres, docker, playwright, filesystem, telegram, brave-search (off), ssh, github, gitlab-official-yandex, gitlab-work, gitlab-personal (off) | `feature-planner`, `code-architect`, `senior-python-dev`, `senior-js-ts-dev`, `senior-php-dev`, `senior-cpp-dev`, `senior-java-dev`, `senior-go-dev`, `senior-rust-dev`, `senior-nextjs-dev`, `appsec-auditor`, `security-tool-developer` | `code-reviewer`, `platform-engineer` | Разработка на любом стеке: архитектура → TDD → реализация → ревью |
 | `infra` | `oc-infra` | `anthropic/claude-sonnet-4-5` | proxmox, ansible, opentofu, docker, ssh, postgres, gitlab-official-yandex, gitlab-work, gitlab-personal (off) | `infra-engineer`, `sre`, `mlops-engineer`, `gitops-engineer`, `security-auditor` | `devops-reviewer` | Инфраструктура, IaC, Kubernetes, GitOps, MLOps, эксплуатация и инциденты |
 | `net` | `oc-net` | `anthropic/claude-sonnet-4-5` | ssh, docker, filesystem, duckduckgo | `network-engineer`, `network-security`, `bgp-ospf-analyst` | `packet-analyst` | Сети: VLAN, маршрутизация, firewall, VPN, RouterOS/OpenWrt/pfSense, pcap |
 | `sec` | `oc-sec` | `anthropic/claude-sonnet-4-5` | ssh, docker | `ctf-reverse-engineer`, `ctf-pwner`, `ctf-web-hacker`, `pentester`, `appsec-auditor`, `threat-intel` | — | Пентест, CTF, AppSec-аудит, форензика |
@@ -136,3 +136,17 @@ export GITLAB_WORK_API_URL="https://gitlab.internal.example.com/api/v4"
 ## Vault и MCP
 
 GitLab/GitHub MCP используют Vault instance **central** (`http://127.0.0.1:8204`, project `YOUR_PROJECT`), а не `personal` (8201). `gitlab-personal` зарезервирован под локальный GitLab в podman и сейчас `disabled: true`.
+
+## Политика подтверждений
+
+С 2026-12-12 все профили используют V2 `permissions` (ordered rules
+`{action, resource, effect}`):
+
+| Профиль | Обычные действия | Подтверждение | Комментарий |
+|---|---|---|---|
+| все, кроме `ot` | автоподтверждение | `sudo`/`su`/`doas`/`pkexec`, `rm -rf`, диски (`dd`/`mkfs`/`wipefs`/`nvme format`), `shutdown`/`reboot`, force-git, `prune`, `destroy` | критический список — в `config/instructions/project-sessions.md` |
+| **ot** | read/glob/grep/web | shell, edit, external_directory | пассивный режим по умолчанию |
+| проект | наследует профиль | может добавить `permissions` с `ask` | проектные правила добавляются после глобальных и побеждают |
+
+Проверка эффективного порядка правил:
+`OPENCODE_CONFIG=.../opencode.json opencode debug agents`.

@@ -10,8 +10,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/ctf-reverse-engineer.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "ctf-pwner": {
@@ -20,8 +19,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/ctf-pwner.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "ctf-web-hacker": {
@@ -30,8 +28,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/ctf-web-hacker.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "pentester": {
@@ -40,8 +37,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/pentester.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "appsec-auditor": {
@@ -50,8 +46,7 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/appsec-auditor.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     },
     "threat-intel": {
@@ -60,13 +55,13 @@
       "temperature": 0.1,
       "prompt": "{file:./prompts/personas/threat-intel.md}",
       "permission": {
-        "edit": "allow",
-        "bash": "allow"
+        "edit": "allow"
       }
     }
   },
   "instructions": [
     "instructions/context-protocol.md",
+    "instructions/project-sessions.md",
     "AGENTS.md"
   ],
   "skills": {
@@ -75,59 +70,110 @@
     ]
   },
   "autoupdate": "notify",
-  "permission": {
-    "bash": "ask",
-    "edit": "ask",
-    "skill": {
-      "*": "deny",
-      "agent-vault": "allow",
-      "analyzing-network-traffic-with-wireshark": "allow",
-      "cavecrew": "allow",
-      "caveman": "allow",
-      "caveman-commit": "allow",
-      "caveman-compress": "allow",
-      "caveman-help": "allow",
-      "caveman-review": "allow",
-      "caveman-stats": "allow",
-      "code-review-and-quality": "allow",
-      "compress": "allow",
-      "ctf-crypto": "allow",
-      "ctf-forensics": "allow",
-      "ctf-malware": "allow",
-      "ctf-osint": "allow",
-      "ctf-pwn": "allow",
-      "ctf-reverse": "allow",
-      "ctf-web": "allow",
-      "debugging-and-error-recovery": "allow",
-      "dispatching-parallel-agents": "allow",
-      "exploit-dev-expert": "allow",
-      "find-skills": "allow",
-      "grill-me": "allow",
-      "jwt-security": "allow",
-      "log-analysis": "allow",
-      "malware-analyst": "allow",
-      "memory-forensics-volatility": "allow",
-      "mode-exploit": "allow",
-      "mode-pentest": "allow",
-      "penetration-testing": "allow",
-      "pentest-expert": "allow",
-      "python-cybersecurity-tool-development": "allow",
-      "reverse-engineer": "allow",
-      "security-audit": "allow",
-      "security-docker": "allow",
-      "security-secrets": "allow",
-      "smtp-penetration-testing": "allow",
-      "sqlmap-database-pentesting": "allow",
-      "steganography-techniques": "allow",
-      "systematic-debugging": "allow",
-      "threat-intel": "allow",
-      "traffic-analysis-pcap": "allow",
-      "verification-before-completion": "allow",
-      "web-security-expert": "allow",
-      "wireshark-analysis": "allow",
-      "writing-plans": "allow"
-    }
-  },
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "shell", "resource": "sudo", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "command sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "/usr/bin/sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "su", "effect": "ask" },
+    { "action": "shell", "resource": "su *", "effect": "ask" },
+    { "action": "shell", "resource": "doas *", "effect": "ask" },
+    { "action": "shell", "resource": "pkexec *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -fr *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -r -f *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -f -r *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -r *", "effect": "ask" },
+    { "action": "shell", "resource": "rm --recursive *", "effect": "ask" },
+    { "action": "shell", "resource": "rm --force --recursive *", "effect": "ask" },
+    { "action": "shell", "resource": "dd *", "effect": "ask" },
+    { "action": "shell", "resource": "mkfs*", "effect": "ask" },
+    { "action": "shell", "resource": "wipefs *", "effect": "ask" },
+    { "action": "shell", "resource": "fdisk *", "effect": "ask" },
+    { "action": "shell", "resource": "sfdisk *", "effect": "ask" },
+    { "action": "shell", "resource": "parted *", "effect": "ask" },
+    { "action": "shell", "resource": "nvme format *", "effect": "ask" },
+    { "action": "shell", "resource": "blkdiscard *", "effect": "ask" },
+    { "action": "shell", "resource": "shred *", "effect": "ask" },
+    { "action": "shell", "resource": "cryptsetup *", "effect": "ask" },
+    { "action": "shell", "resource": "shutdown *", "effect": "ask" },
+    { "action": "shell", "resource": "reboot *", "effect": "ask" },
+    { "action": "shell", "resource": "poweroff *", "effect": "ask" },
+    { "action": "shell", "resource": "halt *", "effect": "ask" },
+    { "action": "shell", "resource": "systemctl reboot *", "effect": "ask" },
+    { "action": "shell", "resource": "systemctl poweroff *", "effect": "ask" },
+    { "action": "shell", "resource": "systemctl halt *", "effect": "ask" },
+    { "action": "shell", "resource": "git push --force*", "effect": "ask" },
+    { "action": "shell", "resource": "git push -f*", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "git clean -f*", "effect": "ask" },
+    { "action": "shell", "resource": "git clean -fd*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch -D*", "effect": "ask" },
+    { "action": "shell", "resource": "docker system prune*", "effect": "ask" },
+    { "action": "shell", "resource": "docker volume rm *", "effect": "ask" },
+    { "action": "shell", "resource": "docker rm -f *", "effect": "ask" },
+    { "action": "shell", "resource": "podman system prune*", "effect": "ask" },
+    { "action": "shell", "resource": "podman volume rm *", "effect": "ask" },
+    { "action": "shell", "resource": "podman rm -f *", "effect": "ask" },
+    { "action": "shell", "resource": "qm destroy *", "effect": "ask" },
+    { "action": "shell", "resource": "pct destroy *", "effect": "ask" },
+    { "action": "shell", "resource": "zfs destroy *", "effect": "ask" },
+    { "action": "shell", "resource": "terraform destroy*", "effect": "ask" },
+    { "action": "shell", "resource": "tofu destroy*", "effect": "ask" },
+    { "action": "skill", "resource": "*", "effect": "deny" },
+    { "action": "skill", "resource": "rex", "effect": "allow" },
+
+    { "action": "skill", "resource": "agent-vault", "effect": "allow" },
+    { "action": "skill", "resource": "analyzing-network-traffic-with-wireshark", "effect": "allow" },
+    { "action": "skill", "resource": "cavecrew", "effect": "allow" },
+    { "action": "skill", "resource": "caveman", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-commit", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-compress", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-help", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-review", "effect": "allow" },
+    { "action": "skill", "resource": "caveman-stats", "effect": "allow" },
+    { "action": "skill", "resource": "code-review-and-quality", "effect": "allow" },
+    { "action": "skill", "resource": "compress", "effect": "allow" },
+    { "action": "skill", "resource": "ctf-crypto", "effect": "allow" },
+    { "action": "skill", "resource": "ctf-forensics", "effect": "allow" },
+    { "action": "skill", "resource": "ctf-malware", "effect": "allow" },
+    { "action": "skill", "resource": "ctf-osint", "effect": "allow" },
+    { "action": "skill", "resource": "ctf-pwn", "effect": "allow" },
+    { "action": "skill", "resource": "ctf-reverse", "effect": "allow" },
+    { "action": "skill", "resource": "ctf-web", "effect": "allow" },
+    { "action": "skill", "resource": "debugging-and-error-recovery", "effect": "allow" },
+    { "action": "skill", "resource": "dispatching-parallel-agents", "effect": "allow" },
+    { "action": "skill", "resource": "exploit-dev-expert", "effect": "allow" },
+    { "action": "skill", "resource": "find-skills", "effect": "allow" },
+    { "action": "skill", "resource": "grill-me", "effect": "allow" },
+    { "action": "skill", "resource": "jwt-security", "effect": "allow" },
+    { "action": "skill", "resource": "log-analysis", "effect": "allow" },
+    { "action": "skill", "resource": "malware-analyst", "effect": "allow" },
+    { "action": "skill", "resource": "memory-forensics-volatility", "effect": "allow" },
+    { "action": "skill", "resource": "mode-exploit", "effect": "allow" },
+    { "action": "skill", "resource": "mode-pentest", "effect": "allow" },
+    { "action": "skill", "resource": "penetration-testing", "effect": "allow" },
+    { "action": "skill", "resource": "pentest-expert", "effect": "allow" },
+    { "action": "skill", "resource": "python-cybersecurity-tool-development", "effect": "allow" },
+    { "action": "skill", "resource": "reverse-engineer", "effect": "allow" },
+    { "action": "skill", "resource": "security-audit", "effect": "allow" },
+    { "action": "skill", "resource": "security-docker", "effect": "allow" },
+    { "action": "skill", "resource": "security-secrets", "effect": "allow" },
+    { "action": "skill", "resource": "smtp-penetration-testing", "effect": "allow" },
+    { "action": "skill", "resource": "sqlmap-database-pentesting", "effect": "allow" },
+    { "action": "skill", "resource": "steganography-techniques", "effect": "allow" },
+    { "action": "skill", "resource": "systematic-debugging", "effect": "allow" },
+    { "action": "skill", "resource": "threat-intel", "effect": "allow" },
+    { "action": "skill", "resource": "traffic-analysis-pcap", "effect": "allow" },
+    { "action": "skill", "resource": "verification-before-completion", "effect": "allow" },
+    { "action": "skill", "resource": "web-security-expert", "effect": "allow" },
+    { "action": "skill", "resource": "wireshark-analysis", "effect": "allow" },
+    { "action": "skill", "resource": "writing-plans", "effect": "allow" }
+  ],
   "snapshot": true,
   "watcher": {
     "ignore": [

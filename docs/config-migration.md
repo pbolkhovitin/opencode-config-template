@@ -20,9 +20,9 @@
 - **`agent`** (не `agents`) — v2 `agents.*` не поддерживает `temperature`,
   `prompt` и `permission` (вместо последнего — `permissions` с другой формой
   правил). В профилях 39 агентов используют все три поля.
-- **`permission`** (не `permissions`) — форма `permission` (`bash: ask`,
-  `skill: {"*": deny, ...}`) не эквивалентна списку правил v2; миграция
-  изменила бы семантику доступа.
+- **`permission`** — до 2026-12 оставался legacy; теперь top-level
+  `permission` заменён на V2 `permissions` (см. раздел ниже). Legacy-форма
+  сохранена только внутри legacy-`agent.permission`.
 - **`small_model`** — остаётся, т.к. `model` в v2 принимает объект, но
   legacy-строка работает и валидируется схемой.
 
@@ -69,7 +69,7 @@ entrypoint экспортирует v1-плагин и отвергается с
 MCP и скиллов — [profiles-migration.md](profiles-migration.md).
 
 Схема v2 при этом не менялась: `commands` и `mcp.servers` остаются, legacy
-`provider`/`agent`/`permission`/`small_model` сохранены по причинам выше.
+`provider`/`agent`/`agent.permission`/`small_model` сохранены по причинам выше.
 `small_model` во всех профилях — `anthropic/claude-sonnet-4-5`.
 
 ## Профили в v2: обязательный `--standalone` (2026-10-25)
@@ -105,3 +105,31 @@ OPENCODE_CONFIG=~/.config/opencode-net/opencode.json opencode --standalone
 
 Единственный источник персон — `prompts/personas/` (копии в `profiles/<profile>/prompts/personas/`),
 скиллов — `config/skills/`.
+
+## Переход на V2 permissions (2026-12-12)
+
+Top-level `permission` заменён на `permissions` — упорядоченный список правил
+`{action, resource, effect}`. Мотив: профили больше не спрашивают подтверждение
+на каждое действие.
+
+- **Non-ot профили:** `{"*","*","allow"}`; `.env` — `ask`; `sudo`/`su`/
+  `doas`/`pkexec` и критический список (диски, `rm -rf`, shutdown/reboot,
+  force-git, prune, `qm/pct/zfs/terraform destroy`) — `ask`.
+- **`ot`:** `{"*","*","ask"}`; read/glob/grep/web/question/subagent — `allow`;
+  shell, edit, external_directory — `ask`.
+- **Skill allowlists** перенесены из `permission.skill` в `permissions`
+  (`skill * deny` + allow-правила).
+- **Проект** может ужесточить политику: его `permissions` добавляются после
+  глобальных, последнее совпадение побеждает.
+- **Legacy `agent.permission`** сохранён для `edit`/`bash`-ограничений:
+  read-only агенты сохраняют `deny`; `bash: allow` удалён у всех агентов,
+  чтобы agent-правило (оно добавляется последним) не перекрывало критические
+  `ask`; в `ot` остаются `bash: ask` и `edit: ask/deny`.
+
+Проверка эффективных правил:
+
+```bash
+OPENCODE_CONFIG=~/.config/opencode-dev/opencode.json opencode debug agents
+```
+
+Тесты: `tests/test_profiles_structure.py::test_permission_policy_is_auto_except_ot`.

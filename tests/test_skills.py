@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from tests.validate_configs import load_jsonc
+from tests.validate_configs import load_jsonc, skill_allowlist
 
 NEW_SKILLS = [
     "active-network-recon",
@@ -10,6 +10,7 @@ NEW_SKILLS = [
     "configuring-pfsense-firewall-rules",
     "debugging-and-error-recovery",
     "docker-build-strategies",
+    "drawio-diagrams",
     "enumerating-network-services",
     "homelab-vlan-segmentation",
     "mikrotik-routeros-rsc",
@@ -42,7 +43,7 @@ def test_allowlists_cover_profile_skills():
         "sec": {"security-audit"},
     }
     for profile, names in expected.items():
-        allow = load_jsonc(Path(f"profiles/{profile}/opencode.jsonc"))["permission"]["skill"]
+        allow = skill_allowlist(load_jsonc(Path(f"profiles/{profile}/opencode.jsonc")))
         assert allow["*"] == "deny"
         for name in names:
             assert allow.get(name) == "allow", f"{profile}: {name}"

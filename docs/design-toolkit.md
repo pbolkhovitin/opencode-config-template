@@ -27,7 +27,7 @@
 ## 1. Скиллы (SKILL.md)
 
 Ставятся копированием каталога в `~/.config/opencode/skills/<id>/`, затем добавляются
-в allowlist профиля (`permission.skill`) и в `config/skills/` репозитория.
+в allowlist профиля (правило `skill` в `permissions`) и в `config/skills/` репозитория.
 
 | Репозиторий | ★ | Что даёт |
 |---|---|---|
@@ -50,7 +50,7 @@ git clone --depth 1 https://github.com/anthropics/skills /tmp/as
 cp -r /tmp/as/canvas-design /tmp/as/theme-factory ~/.config/opencode/skills/
 ```
 
-После установки — добавить ID в `permission.skill` профиля, иначе скилл будет
+После установки — добавить ID в правила `skill` профиля (`permissions`), иначе скилл будет
 скрыт (`"*": "deny"`).
 
 Полный список скиллов-источников: `awesome-skills`, `lingxling/awesome-skills-cn` ★331.
@@ -110,6 +110,9 @@ cp -r /tmp/as/canvas-design /tmp/as/theme-factory ~/.config/opencode/skills/
 | `hustcc/mcp-mermaid` | 649 | mermaid → картинка (подключён). Postinstall делает `playwright install --with-deps chromium` и падает без sudo (`npx` выходит с кодом 1) — поэтому в профиле `npm_config_ignore_scripts=true`, а Chromium ставится отдельно: `npx playwright@1.65 install chromium` |
 | `MR901/mcp-plots`, `marzukia/charted` | — | графики/плоты |
 
+Локальный скилл `drawio-diagrams` (`config/skills/drawio-diagrams/`) — 8 ч/б шаблонов
+`.drawio` + гайд по стилю, без MCP и сети.
+
 ### Изображения, иконки, 3D
 
 | Сервер | ★ | Заметки |
@@ -138,7 +141,7 @@ cp -r /tmp/as/canvas-design /tmp/as/theme-factory ~/.config/opencode/skills/
    Включённый сервер добавляет свои инструменты в каждый запрос — держите активным
    минимум.
 2. **Новый скилл.** Копия в `config/skills/<id>/SKILL.md` + строка в
-   `permission.skill` профиля. Тест `tests/test_profiles_structure.py` проверяет,
+   `permissions` профиля. Тест `tests/test_profiles_structure.py` проверяет,
    что allowlist ссылается только на существующие скиллы.
 3. **Новый плагин.** `plugins` профиля + `package.json` (setup.sh ставит пакеты),
    затем перезапуск сервиса: `opencode service restart`.

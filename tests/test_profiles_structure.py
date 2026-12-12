@@ -7,7 +7,7 @@
 import re
 from pathlib import Path
 
-from tests.validate_configs import load_jsonc
+from tests.validate_configs import load_jsonc, skill_allowlist
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES_DIR = ROOT / "profiles"
@@ -78,7 +78,6 @@ REQUIRED_MCP = {
         "playwright",
         "postgres",
         "ssh",
-        "duckduckgo",
     },
     "infra": {
         "proxmox",
@@ -154,14 +153,14 @@ def test_every_profile_has_shared_skills_path_and_allowlist():
     for profile in CANONICAL:
         cfg = _cfg(profile)
         assert cfg["skills"]["paths"] == ["~/.config/opencode/skills"], profile
-        allow = cfg["permission"]["skill"]
+        allow = skill_allowlist(cfg)
         assert allow["*"] == "deny", profile
 
 
 def test_allowlist_entries_point_to_vendored_skills():
     vendored = {p.name for p in SKILLS_DIR.iterdir() if (p / "SKILL.md").is_file()}
     for profile in CANONICAL:
-        allow = _cfg(profile)["permission"]["skill"]
+        allow = skill_allowlist(_cfg(profile))
         missing = {name for name in allow if name != "*" and name not in vendored}
         assert not missing, f"{profile}: allowlist references unknown skills: {sorted(missing)}"
 
@@ -262,7 +261,7 @@ def test_github_mcp_uses_official_server_via_vault():
 
 
 def test_net_profile_skill_coverage():
-    allow = _cfg("net")["permission"]["skill"]
+    allow = skill_allowlist(_cfg("net"))
     assert REQUIRED_NET_SKILLS <= set(allow), sorted(REQUIRED_NET_SKILLS - set(allow))
 
 
@@ -319,3 +318,46 @@ def test_deploy_script_lists_only_canonical_profiles():
     assert "infra" in usage and "net" in usage and "sec" in usage
     for name in REMOVED:
         assert name not in usage, name
+
+
+def test_permission_policy_is_auto_except_ot():
+    """Non-ot profiles auto-approve; only sudo/critical rules ask. ot asks all."""
+    for profile in CANONICAL - {"ot"}:
+        cfg = _cfg(profile)
+        rules = cfg["permissions"]
+        assert rules[0] == {"action": "*", "resource": "*", "effect": "allow"}, profile
+        assert {"action": "shell", "resource": "sudo *", "effect": "ask"} in rules, profile
+        assert not any(
+            r["effect"] == "ask"
+            and r["action"] in ("shell", "edit")
+            and r["resource"] in ("*", "bash")
+            for r in rules
+        ), profile
+        assert "permission" not in cfg, profile
+
+    ot = _cfg("ot")
+    assert ot["permissions"][0] == {"action": "*", "resource": "*", "effect": "ask"}
+    assert {"action": "shell", "resource": "*", "effect": "ask"} in ot["permissions"]
+    assert {"action": "edit", "resource": "*", "effect": "ask"} in ot["permissions"]
+    assert "permission" not in ot
+
+
+def test_session_workflow_instruction_is_shared():
+    canonical = (ROOT / "config" / "instructions" / "project-sessions.md").read_text(encoding="utf-8")
+    for profile in CANONICAL:
+        copy = PROFILES_DIR / profile / "instructions" / "project-sessions.md"
+        assert copy.is_file(), profile
+        assert copy.read_text(encoding="utf-8") == canonical, profile
+        assert "instructions/project-sessions.md" in _cfg(profile)["instructions"], profile
+
+
+def test_agents_do_not_override_critical_asks():
+    """Agent-level bash:allow would be appended after critical asks and defeat them."""
+    for profile in CANONICAL:
+        cfg = _cfg(profile)
+        for name, agent in (cfg.get("agent") or {}).items():
+            perm = agent.get("permission") or {}
+            assert perm.get("bash") != "allow", (
+                f"{profile}/{name}: agent permission bash=allow overrides critical asks; "
+                "remove it and rely on the top-level permissions"
+            )

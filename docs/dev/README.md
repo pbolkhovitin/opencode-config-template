@@ -39,7 +39,6 @@
 - **gitlab-work** — рабочий GitLab: merge requests, issues, pipelines, wiki (Vault, `gitlab.example.com PAT`)
 - **gitlab-official-yandex** — официальный аккаунт GitLab.com, включён
 - **gitlab-personal** — личный GitLab, выключен до добавления токена
-- **duckduckgo** — бесплатный поиск
 - **brave-search** — отключён, нужен `BRAVE_API_KEY`
 - **ssh** — staging и отладка
 

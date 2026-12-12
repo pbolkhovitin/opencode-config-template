@@ -1,41 +1,105 @@
 #!/usr/bin/env bash
-# ocp — переключение профилей OpenCode.
+# ocp — профили OpenCode: TUI, серверы, мульти-серверы, переключение на лету.
 #
-#   ocp              выбрать профиль в fzf-меню
-#   ocp infra        запустить OpenCode в профиле infra
-#   ocp default      лёгкий профиль без MCP
+#   ocp                        меню: режим → профиль
+#   ocp infra                  TUI в профиле infra
+#   ocp serve infra            сервер infra в фоне (web/Desktop)
+#   ocp serve -f infra         сервер infra на переднем плане
+#   ocp serve --multi dev,net  несколько серверов сразу
+#   ocp switch net             сменить профиль работающего сервера без рестарта
+#   ocp status                 запущенные серверы, URL и пароли
+#   ocp access [profile|port]  ссылки сопряжения и пароли для web/Desktop
+#   ocp stop [profile|all]     остановить сервер
+#   ocp repo                   открыть проект конфигурации (сессии конфига)
 #
-# Дополнительные аргументы передаются в opencode:
-#   ocp infra --model anthropic/claude-sonnet-4-5
+# TUI: в OpenCode v2 конфигом владеет фоновый сервис, поэтому клиент
+# подключился бы к default-конфигу. --standalone поднимает приватный сервер
+# с нужным профилем.
 #
-# В OpenCode v2 конфигурацией владеет фоновый сервис, поэтому одного
-# OPENCODE_CONFIG недостаточно: клиент подключится к уже запущенному сервису
-# с default-конфигом. --standalone поднимает приватный сервер с нужным профилем.
-#
-# По умолчанию ocp продолжает последнюю сессию текущего проекта (--continue),
-# чтобы запуск не создавал новую сессию каждый раз. Новая сессия — leader+n
-# в TUI. Если переданы -c/--continue/-s/--session, флаг не добавляется.
+# Серверы (serve) конфиг читают сами: OPENCODE_CONFIG указывает на симлинк
+# active-<port>.json, поэтому профиль можно переключить на лету, заменив
+# симлинк и вызвав `opencode reload --server`. Состояние (порт, PID, пароль)
+# хранится в $XDG_STATE_HOME/opencode/serve с правами 600.
 set -euo pipefail
 
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}/opencode/serve"
 PROFILES=(default dev infra net sec ot mgnt design)
+
+# Локальные настройки ocp (не синкаются): можно задать OCP_SERVE_BIN.
+OCP_CONF="${OCP_CONF:-$CONFIG_HOME/opencode/ocp.conf}"
+if [[ -f $OCP_CONF ]]; then
+  # shellcheck disable=SC1090
+  source "$OCP_CONF"
+fi
+
+# Бинарь для серверов. Позволяет держать dev-CLI, а web/API-серверы
+# запускать стабильной сборкой: в dev-сборках web UI может отсутствовать.
+OCP_SERVE_BIN="${OCP_SERVE_BIN:-opencode}"
 
 usage() {
   cat <<'EOF'
 usage: ocp [profile] [opencode args...]
+       ocp serve [profile] [--port N] [-f|--foreground]
+       ocp serve --multi [profile1,profile2,...]
+       ocp switch [profile] [--port N]
+       ocp status
+       ocp access [profile|port]
+       ocp stop [profile|port|all]
 
 profiles: default dev infra net sec ot mgnt design
 
-  ocp            выбрать профиль в fzf
-  ocp infra      запустить в профиле infra
-  ocp default    лёгкий профиль без MCP
+Режимы (без аргументов открывается fzf-меню):
+  tui     TUI в профиле (opencode --standalone)
+  serve   один сервер профиля для web/Desktop
+  multi   несколько серверов с разными профилями одновременно
+  switch  сменить профиль сервера на лету, без перезапуска
+  status  показать запущенные серверы, URL и пароли
+  access  ссылки сопряжения + пароли для всех серверов (web/Desktop)
+  stop    остановить сервер(ы)
+  repo    проект конфигурации: сессии конфига (алиас ocrepo)
 
-По умолчанию продолжается последняя сессия проекта (--continue).
-Новая сессия — leader+n в TUI. Явно: -c/--continue или -s/--session.
+Примеры:
+  ocp infra                     # TUI, профиль infra
+  ocp serve net                 # сервер net на порту 4103
+  ocp serve --multi dev,infra   # два сервера: 4101 и 4102
+  ocp switch sec                # переключить выбранный сервер на sec
+  ocp access                    # готовый список для web/Desktop
+  ocp stop all
 
-Конфиг: ~/.config/opencode/opencode.json (default)
-        ~/.config/opencode-<profile>/opencode.json (именные)
+Порты по умолчанию: default 4100, dev 4101, infra 4102, net 4103,
+sec 4104, ot 4105, mgnt 4106, design 4107. Занятый порт сдвигается вверх.
+
+Подключение:
+  web:     открыть http://127.0.0.1:<port>, user opencode + пароль
+  Desktop: Settings → Servers → Add server → URL и пароль
+  CLI:     OPENCODE_PASSWORD=<пароль> opencode --server http://127.0.0.1:<port>
+
+При запуске сервера и в `ocp access` печатается одноразовая ссылка
+сопряжения (5 минут): http://127.0.0.1:<port>/auth/connect/<code>
+Она предназначена для Desktop/приложения: GET отдаёт JSON-токен, а не
+страницу. Для web открывайте URL и входите по паролю.
+
+Переменные:
+  OCP_SERVE_BIN=/path/to/opencode   бинарь для серверов (по умолчанию opencode).
+                                    Нужен, если текущая сборка без web UI.
+  OCP_CONF                          локальный файл настроек:
+                                    ~/.config/opencode/ocp.conf (source).
 EOF
+}
+
+die() {
+  printf 'ocp: %s\n' "$*" >&2
+  exit 2
+}
+
+info() {
+  printf '%s\n' "$*"
+}
+
+validate_profile() {
+  [[ " ${PROFILES[*]} " == *" $1 "* ]] ||
+    die "неизвестный профиль: $1 (доступны: ${PROFILES[*]})"
 }
 
 profile_config() {
@@ -45,55 +109,670 @@ profile_config() {
   esac
 }
 
-case "${1:-}" in
-  -h|--help) usage; exit 0 ;;
-esac
-
-if [[ $# -eq 0 ]]; then
-  if ! command -v fzf >/dev/null 2>&1; then
-    printf 'fzf не найден. Профили: %s\n' "${PROFILES[*]}" >&2
-    usage >&2
-    exit 2
-  fi
-  choice=$(printf '%s\n' "${PROFILES[@]}" | fzf --prompt='opencode profile> ' --height=12 --reverse) || exit 130
-else
-  choice=$1
-  shift
-fi
-
-if [[ " ${PROFILES[*]} " != *" $choice "* ]]; then
-  printf 'неизвестный профиль: %s\n' "$choice" >&2
-  usage >&2
-  exit 2
-fi
-
-config=$(profile_config "$choice")
-if [[ ! -f $config ]]; then
-  printf 'конфиг не найден: %s\n' "$config" >&2
-  exit 2
-fi
-
-export OPENCODE_CONFIG="$config"
-
-# Профиль design: без PENPOT_MCP_TOKEN MCP-сервер Penpot отвечает
-# «No userToken found in session context» и инструменты недоступны.
-# Ключ берём из Vault (secret/agent/YOUR_PROJECT/penpot-mcp-key) и держим только
-# в env дочернего процесса — на диск, в argv и в вывод он не попадает.
-if [[ $choice == design ]] && [[ -z ${PENPOT_MCP_TOKEN:-} ]] && command -v agent-vault >/dev/null 2>&1; then
-  if tok=$(agent-vault use 'penpot-mcp-key' --project YOUR_PROJECT -- 'printf %s "$VAULT_PASSWORD"' 2>/dev/null) && [[ -n $tok ]]; then
-    export PENPOT_MCP_TOKEN="$tok"
-  else
-    printf 'ocp: Penpot MCP key недоступен в Vault (agent-vault status central / login central)\n' >&2
-  fi
-  unset tok
-fi
-
-# Продолжаем последнюю сессию проекта, если пользователь не выбрал сессию сам.
-resume=(--continue)
-for arg in "$@"; do
-  case "$arg" in
-    -c|--continue|-s|--session|--session=*) resume=(); break ;;
+profile_port() {
+  case "$1" in
+    default) echo 4100 ;;
+    dev)     echo 4101 ;;
+    infra)   echo 4102 ;;
+    net)     echo 4103 ;;
+    sec)     echo 4104 ;;
+    ot)      echo 4105 ;;
+    mgnt)    echo 4106 ;;
+    design)  echo 4107 ;;
+    *)       return 1 ;;
   esac
-done
+}
 
-exec opencode --standalone "${resume[@]}" "$@"
+state_file() { printf '%s/%s.state\n' "$STATE_HOME" "$1"; }
+log_file()   { printf '%s/%s.log\n'   "$STATE_HOME" "$1"; }
+link_file()  { printf '%s/active-%s.json\n' "$STATE_HOME" "$1"; }
+
+ensure_state_dir() {
+  mkdir -p "$STATE_HOME"
+  chmod 700 "$STATE_HOME" 2>/dev/null || true
+}
+
+port_busy() {
+  (exec 3<>"/dev/tcp/127.0.0.1/$1") >/dev/null 2>&1
+}
+
+pid_alive() {
+  [[ -n ${1:-} ]] && kill -0 "$1" 2>/dev/null
+}
+
+# load_state <file> — выставляет OCP_* из файла состояния.
+load_state() {
+  unset OCP_PROFILE OCP_PORT OCP_PID OCP_PASSWORD OCP_CONFIG OCP_LINK OCP_LOG OCP_STARTED OCP_BIN
+  # shellcheck disable=SC1090
+  source "$1"
+}
+
+save_state() {
+  ensure_state_dir
+  local file tmp
+  file=$(state_file "$OCP_PORT")
+  tmp="$file.tmp.$$"
+  {
+    printf 'OCP_PROFILE=%q\n'  "$OCP_PROFILE"
+    printf 'OCP_PORT=%q\n'     "$OCP_PORT"
+    printf 'OCP_PID=%q\n'      "${OCP_PID:-}"
+    printf 'OCP_PASSWORD=%q\n' "$OCP_PASSWORD"
+    printf 'OCP_CONFIG=%q\n'   "$OCP_CONFIG"
+    printf 'OCP_LINK=%q\n'     "$OCP_LINK"
+    printf 'OCP_LOG=%q\n'      "$OCP_LOG"
+    printf 'OCP_STARTED=%q\n'  "${OCP_STARTED:-}"
+    printf 'OCP_BIN=%q\n'      "${OCP_BIN:-}"
+  } >"$tmp"
+  chmod 600 "$tmp"
+  mv -f "$tmp" "$file"
+}
+
+state_files() {
+  [[ -d $STATE_HOME ]] || return 0
+  local f
+  for f in "$STATE_HOME"/*.state; do
+    [[ -e $f ]] || continue
+    printf '%s\n' "$f"
+  done
+}
+
+running_port_for_profile() {
+  local want=$1 f
+  while IFS= read -r f; do
+    load_state "$f"
+    if [[ ${OCP_PROFILE:-} == "$want" ]] && pid_alive "${OCP_PID:-}"; then
+      printf '%s\n' "$OCP_PORT"
+      return 0
+    fi
+  done < <(state_files)
+  return 1
+}
+
+gen_password() {
+  if command -v openssl >/dev/null 2>&1; then
+    openssl rand -hex 24
+  else
+    od -An -N24 -tx1 /dev/urandom | tr -d ' \n'
+  fi
+}
+
+wait_ready() { # <port> <password> [timeout-seconds]
+  local port=$1 password=$2 timeout=${3:-30} i
+  if command -v curl >/dev/null 2>&1; then
+    for ((i = 0; i < timeout * 2; i++)); do
+      if curl -fsS -m 1 -u "opencode:$password" \
+        "http://127.0.0.1:$port/api/info" >/dev/null 2>&1; then
+        return 0
+      fi
+      sleep 0.5
+    done
+  else
+    for ((i = 0; i < timeout * 2; i++)); do
+      port_busy "$port" && return 0
+      sleep 0.5
+    done
+  fi
+  return 1
+}
+
+wait_agents() { # <port> <password> [timeout-seconds]
+  local port=$1 password=$2 timeout=${3:-20} i
+  command -v curl >/dev/null 2>&1 || return 0
+  for ((i = 0; i < timeout * 2; i++)); do
+    if curl -fsS -m 1 -u "opencode:$password" \
+      "http://127.0.0.1:$port/api/agent" 2>/dev/null | grep -q '"name"'; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  return 1
+}
+
+web_ui_available() { # <port> — отдаёт ли сервер HTML на /
+  command -v curl >/dev/null 2>&1 || return 0
+  curl -fsS -m 2 "http://127.0.0.1:$1/" 2>/dev/null | grep -qi '<html'
+}
+
+pair_link() { # <port> <password> — одноразовая ссылка сопряжения (5 минут)
+  local port=$1 password=$2 json code bin=${OCP_BIN:-$OCP_SERVE_BIN}
+  command -v "$bin" >/dev/null 2>&1 || return 1
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsS -m 1 -u "opencode:$password" \
+      "http://127.0.0.1:$port/api/info" >/dev/null 2>&1 || return 1
+  fi
+  json=$(OPENCODE_PASSWORD="$password" \
+    "$bin" api --server "http://127.0.0.1:$port" POST /api/pair 2>/dev/null) || return 1
+  code=$(printf '%s' "$json" | sed -n 's/.*"code":"\([^"]*\)".*/\1/p')
+  [[ -n $code ]] || return 1
+  printf 'http://127.0.0.1:%s/auth/connect/%s\n' "$port" "$code"
+}
+
+print_connection() {
+  local link
+  cat <<EOF
+profile:  ${OCP_PROFILE}
+url:      http://127.0.0.1:${OCP_PORT}
+user:     opencode
+password: ${OCP_PASSWORD}
+binary:   ${OCP_BIN:-$OCP_SERVE_BIN}
+log:      ${OCP_LOG}
+EOF
+  if link=$(pair_link "$OCP_PORT" "$OCP_PASSWORD"); then
+    printf 'pairing:  %s\n' "$link"
+    printf '          одноразовая ссылка для приложения, 5 минут; в браузере — JSON\n'
+  fi
+}
+
+pick_profile() {
+  local prompt=${1:-'profile> '}
+  command -v fzf >/dev/null 2>&1 ||
+    die "fzf не найден; укажите профиль явно: ocp serve <profile>"
+  printf '%s\n' "${PROFILES[@]}" |
+    fzf --prompt="$prompt" --height=12 --reverse
+}
+
+pick_profiles() {
+  command -v fzf >/dev/null 2>&1 ||
+    die "fzf не найден; перечислите профили явно: ocp serve --multi dev,infra"
+  printf '%s\n' "${PROFILES[@]}" |
+    fzf --multi --prompt='profiles> ' --height=14 --reverse \
+      --header='TAB — отметить несколько профилей, Enter — запустить' \
+      --bind 'ctrl-a:select-all,ctrl-d:deselect-all'
+}
+
+pick_running_server() {
+  local f lines=()
+  while IFS= read -r f; do
+    load_state "$f"
+    pid_alive "${OCP_PID:-}" || continue
+    lines+=("$OCP_PORT|$OCP_PROFILE")
+  done < <(state_files)
+  ((${#lines[@]} > 0)) || return 1
+
+  if ((${#lines[@]} == 1)); then
+    printf '%s\n' "${lines[0]%%|*}"
+    return 0
+  fi
+
+  command -v fzf >/dev/null 2>&1 ||
+    die "несколько серверов; укажите порт: ocp switch <profile> --port N"
+  local choice
+  choice=$(printf '%s\n' "${lines[@]}" |
+    fzf --prompt='server> ' --height=12 --reverse) || return 1
+  printf '%s\n' "${choice%%|*}"
+}
+
+start_server() { # <profile> [port]
+  local profile=$1 port=${2:-} config existing link password log pid
+  validate_profile "$profile"
+  config=$(profile_config "$profile")
+  [[ -f $config ]] || die "конфиг не найден: $config"
+  OCP_SERVE_BIN=$(command -v "$OCP_SERVE_BIN" || true)
+  [[ -n $OCP_SERVE_BIN ]] || die "не найден бинарь сервера: ${OCP_SERVE_BIN:-opencode}"
+
+  if existing=$(running_port_for_profile "$profile"); then
+    load_state "$(state_file "$existing")"
+    info "профиль $profile уже запущен:"
+    print_connection
+    return 0
+  fi
+
+  if [[ -z $port ]]; then
+    port=$(profile_port "$profile") || die "нет порта для профиля: $profile"
+  fi
+  [[ $port =~ ^[0-9]+$ ]] || die "некорректный порт: $port"
+  if port_busy "$port"; then
+    local requested=$port
+    while port_busy "$port"; do port=$((port + 1)); done
+    info "порт $requested занят, использую $port"
+  fi
+
+  ensure_state_dir
+  link=$(link_file "$port")
+  log=$(log_file "$port")
+  ln -sfn "$config" "$link"
+
+  # Пароль: env > сохранённый для этого порта > новый. Стабильный пароль
+  # нужен, чтобы Desktop/web переподключались после рестарта сервера.
+  password=${OPENCODE_PASSWORD:-}
+  if [[ -z $password && -f $(state_file "$port") ]]; then
+    load_state "$(state_file "$port")"
+    password=${OCP_PASSWORD:-}
+  fi
+  [[ -n $password ]] || password=$(gen_password)
+
+  printf '\n--- %s ocp serve profile=%s port=%s\n' \
+    "$(date -Is)" "$profile" "$port" >>"$log"
+  chmod 600 "$log" 2>/dev/null || true
+
+  nohup env OPENCODE_CONFIG="$link" OPENCODE_PASSWORD="$password" \
+    "$OCP_SERVE_BIN" serve --hostname 127.0.0.1 --port "$port" >>"$log" 2>&1 &
+  pid=$!
+  disown "$pid" 2>/dev/null || true
+
+  OCP_PROFILE=$profile
+  OCP_PORT=$port
+  OCP_PID=$pid
+  OCP_PASSWORD=$password
+  OCP_CONFIG=$config
+  OCP_LINK=$link
+  OCP_LOG=$log
+  OCP_STARTED=$(date -Is)
+  OCP_BIN=$OCP_SERVE_BIN
+  save_state
+
+  if wait_ready "$port" "$password" 30; then
+    info "сервер запущен:"
+    if ! web_ui_available "$port"; then
+      info "web UI: / не отдаёт HTML — вероятно, сборка без web UI"
+      info "        для браузера: OCP_SERVE_BIN=$HOME/.opencode/bin/opencode-2.3.2.bak ocp serve $profile"
+    fi
+  else
+    printf 'ocp: сервер не ответил за 30 с, лог: %s\n' "$log" >&2
+    tail -n 5 "$log" >&2 || true
+    return 1
+  fi
+  print_connection
+}
+
+serve_foreground() { # <profile> [port]
+  local profile=$1 port=${2:-} config link password
+  validate_profile "$profile"
+  config=$(profile_config "$profile")
+  [[ -f $config ]] || die "конфиг не найден: $config"
+  OCP_SERVE_BIN=$(command -v "$OCP_SERVE_BIN" || true)
+  [[ -n $OCP_SERVE_BIN ]] || die "не найден бинарь сервера: ${OCP_SERVE_BIN:-opencode}"
+
+  if [[ -z $port ]]; then
+    port=$(profile_port "$profile")
+  fi
+  if port_busy "$port"; then
+    die "порт $port занят; выберите другой: ocp serve -f $profile --port N"
+  fi
+
+  ensure_state_dir
+  link=$(link_file "$port")
+  ln -sfn "$config" "$link"
+
+  password=${OPENCODE_PASSWORD:-}
+  if [[ -z $password && -f $(state_file "$port") ]]; then
+    load_state "$(state_file "$port")"
+    password=${OCP_PASSWORD:-}
+  fi
+  [[ -n $password ]] || password=$(gen_password)
+
+  OCP_PROFILE=$profile
+  OCP_PORT=$port
+  OCP_PID=$$
+  OCP_PASSWORD=$password
+  OCP_CONFIG=$config
+  OCP_LINK=$link
+  OCP_LOG=$(log_file "$port")
+  OCP_STARTED=$(date -Is)
+  OCP_BIN=$OCP_SERVE_BIN
+  save_state
+
+  info "сервер на переднем плане (Ctrl+C — остановить):"
+  print_connection
+  exec env OPENCODE_CONFIG="$link" OPENCODE_PASSWORD="$password" \
+    "$OCP_SERVE_BIN" serve --hostname 127.0.0.1 --port "$port"
+}
+
+stop_server() { # <profile|port>
+  local target=$1 port file
+  if [[ $target =~ ^[0-9]+$ ]]; then
+    port=$target
+  else
+    port=$(running_port_for_profile "$target") ||
+      { info "профиль $target не запущен"; return 0; }
+  fi
+  file=$(state_file "$port")
+  [[ -f $file ]] || die "нет состояния для порта $port"
+  load_state "$file"
+
+  if pid_alive "${OCP_PID:-}"; then
+    kill "$OCP_PID" 2>/dev/null || true
+    local i
+    for ((i = 0; i < 20; i++)); do
+      pid_alive "$OCP_PID" || break
+      sleep 0.5
+    done
+    pid_alive "$OCP_PID" && kill -9 "$OCP_PID" 2>/dev/null || true
+  fi
+
+  OCP_PID=
+  save_state
+  info "остановлен: профиль ${OCP_PROFILE}, порт ${OCP_PORT}"
+}
+
+stop_all() {
+  local f ports=()
+  while IFS= read -r f; do
+    load_state "$f"
+    pid_alive "${OCP_PID:-}" || continue
+    ports+=("$OCP_PORT")
+  done < <(state_files)
+  if ((${#ports[@]} == 0)); then
+    info "нет запущенных серверов"
+    return 0
+  fi
+  local p
+  for p in "${ports[@]}"; do
+    stop_server "$p"
+  done
+}
+
+stop_cmd() {
+  local target=${1:-} f choice lines=()
+  if [[ -z $target ]]; then
+    while IFS= read -r f; do
+      load_state "$f"
+      pid_alive "${OCP_PID:-}" || continue
+      lines+=("$OCP_PORT|$OCP_PROFILE")
+    done < <(state_files)
+    if ((${#lines[@]} == 0)); then
+      info "нет запущенных серверов"
+      return 0
+    fi
+    if ((${#lines[@]} == 1)); then
+      target=${lines[0]%%|*}
+    else
+      lines+=("all|все серверы")
+      choice=$(printf '%s\n' "${lines[@]}" |
+        fzf --prompt='stop server> ' --height=12 --reverse) || exit 130
+      target=${choice%%|*}
+    fi
+  fi
+  if [[ $target == all ]]; then
+    stop_all
+  else
+    stop_server "$target"
+  fi
+}
+
+switch_server() { # <new-profile> [port]
+  local new=$1 port=${2:-} file config bin
+  validate_profile "$new"
+
+  if [[ -z $port ]]; then
+    port=$(pick_running_server) ||
+      die "нет запущенных серверов; сначала: ocp serve <profile>"
+  fi
+  file=$(state_file "$port")
+  [[ -f $file ]] || die "нет сервера ocp на порту $port"
+  load_state "$file"
+  pid_alive "${OCP_PID:-}" || die "сервер на порту $port не запущен"
+  [[ -n ${OCP_LINK:-} && -L $OCP_LINK ]] ||
+    die "сервер на порту $port запущен старым ocp; перезапустите: ocp stop $port && ocp serve $new"
+
+  config=$(profile_config "$new")
+  [[ -f $config ]] || die "конфиг не найден: $config"
+  bin=${OCP_BIN:-$OCP_SERVE_BIN}
+
+  ln -sfn "$config" "$OCP_LINK"
+  if ! OPENCODE_PASSWORD="$OCP_PASSWORD" \
+    "$bin" reload --server "http://127.0.0.1:$port" >/dev/null 2>&1; then
+    ln -sfn "$OCP_CONFIG" "$OCP_LINK"
+    die "не удалось перезагрузить конфиг (opencode reload), профиль не изменён"
+  fi
+
+  OCP_PROFILE=$new
+  OCP_CONFIG=$config
+  save_state
+  printf '\n--- %s ocp switch -> %s\n' "$(date -Is)" "$new" >>"$OCP_LOG"
+
+  if ! wait_agents "$port" "$OCP_PASSWORD" 20; then
+    info "конфиг перезагружен; агенты/MCP ещё догружаются в фоне"
+  fi
+  info "профиль на порту $port переключён на $new без перезапуска"
+  print_connection
+}
+
+switch_cmd() {
+  local new=${1:-} port=
+  if [[ -n $new ]]; then
+    shift
+  fi
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --port)   port=${2:-}; shift 2 ;;
+      --port=*) port=${1#*=}; shift ;;
+      -h|--help) usage; return 0 ;;
+      *) die "лишний аргумент: $1" ;;
+    esac
+  done
+  [[ -n $new ]] || new=$(pick_profile 'new profile> ')
+  switch_server "$new" "$port"
+}
+
+print_status() {
+  local f any=0
+  while IFS= read -r f; do
+    load_state "$f"
+    pid_alive "${OCP_PID:-}" || continue
+    any=1
+    printf '%-8s port %-5s pid %-7s %s\n' \
+      "$OCP_PROFILE" "$OCP_PORT" "$OCP_PID" "http://127.0.0.1:$OCP_PORT"
+    printf '         password %s\n' "$OCP_PASSWORD"
+    printf '         config   %s\n' "$OCP_CONFIG"
+    printf '         binary   %s\n' "${OCP_BIN:-opencode}"
+    printf '         log      %s\n' "$OCP_LOG"
+  done < <(state_files)
+  if ((any == 0)); then
+    info "запущенных серверов ocp нет"
+  else
+    info ""
+    info "web:     открыть URL, user opencode + пароль"
+    info "Desktop: Settings → Servers → Add server → URL и пароль"
+    info "CLI:     OPENCODE_PASSWORD=<пароль> opencode --server <URL>"
+    info "ссылки сопряжения и пароли: ocp access"
+  fi
+}
+
+access_cmd() { # [profile|port] — ссылки сопряжения и пароли для web/Desktop
+  local target=${1:-} f found=0 outfile tmp link
+  ensure_state_dir
+  outfile="$STATE_HOME/access.txt"
+  tmp="$outfile.tmp.$$"
+  {
+    printf '# OpenCode profile servers — %s\n' "$(date -Is)"
+    printf '# pairing-ссылка — для приложения (GET отдаёт JSON-токен), 5 минут\n'
+    printf '# Desktop: Settings → Servers → Add server (url + password)\n\n'
+    while IFS= read -r f; do
+      load_state "$f"
+      pid_alive "${OCP_PID:-}" || continue
+      if [[ -n $target ]]; then
+        if [[ $target =~ ^[0-9]+$ ]]; then
+          [[ $OCP_PORT == "$target" ]] || continue
+        else
+          [[ $OCP_PROFILE == "$target" ]] || continue
+        fi
+      fi
+      found=1
+      printf '## %s\n' "$OCP_PROFILE"
+      printf 'url:      http://127.0.0.1:%s\n' "$OCP_PORT"
+      printf 'user:     opencode\n'
+      printf 'password: %s\n' "$OCP_PASSWORD"
+      if link=$(pair_link "$OCP_PORT" "$OCP_PASSWORD"); then
+        printf 'pairing:  %s\n' "$link"
+      else
+        printf 'pairing:  недоступна (сервер не ответил)\n'
+      fi
+      printf 'desktop:  Settings → Servers → Add server → url + password\n'
+      printf 'web:      открыть url в браузере, user opencode + password\n'
+      printf '\n'
+    done < <(state_files)
+  } >"$tmp"
+  chmod 600 "$tmp"
+  mv -f "$tmp" "$outfile"
+  cat "$outfile"
+  if ((found == 0)); then
+    info "нет запущенных серверов${target:+ для '$target'}"
+    return 1
+  fi
+  info "сохранено: $outfile"
+}
+
+serve_cmd() {
+  local profile= port= foreground=0 multi=0 multi_list=()
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -f|--foreground) foreground=1; shift ;;
+      --port)          port=${2:-}; shift 2 ;;
+      --port=*)        port=${1#*=}; shift ;;
+      --multi)         multi=1; shift
+                       if [[ $# -gt 0 && $1 != -* ]]; then
+                         IFS=',' read -r -a multi_list <<<"$1"
+                         shift
+                       fi ;;
+      --multi=*)       multi=1; IFS=',' read -r -a multi_list <<<"${1#*=}"; shift ;;
+      -h|--help)       usage; return 0 ;;
+      -*)              die "неизвестный флаг: $1" ;;
+      *)               [[ -z $profile ]] || die "лишний аргумент: $1"
+                       profile=$1; shift ;;
+    esac
+  done
+
+  if ((multi)); then
+    if ((${#multi_list[@]} == 0)); then
+      local picked
+      picked=$(pick_profiles) || exit 130
+      mapfile -t multi_list <<<"$picked"
+    fi
+    ((${#multi_list[@]} > 0)) || die "не выбрано ни одного профиля"
+    local p rc=0
+    for p in "${multi_list[@]}"; do
+      [[ -n $p ]] || continue
+      start_server "$p" || rc=1
+    done
+    print_status
+    return "$rc"
+  fi
+
+  [[ -n $profile ]] || profile=$(pick_profile)
+  if ((foreground)); then
+    serve_foreground "$profile" "$port"
+  else
+    start_server "$profile" "$port"
+  fi
+}
+
+exec_tui() { # <profile> [opencode args...]
+  local choice=$1
+  shift
+  local config
+  config=$(profile_config "$choice")
+  [[ -f $config ]] || die "конфиг не найден: $config"
+
+  export OPENCODE_CONFIG="$config"
+  export OPENCODE_PROFILE="$choice"
+
+  # Профиль design: без PENPOT_MCP_TOKEN MCP-сервер Penpot отвечает
+  # «No userToken found in session context» и инструменты недоступны.
+  # Ключ берём из Vault (secret/agent/YOUR_PROJECT/penpot-mcp-key) и держим только
+  # в env дочернего процесса — на диск, в argv и в вывод он не попадает.
+  if [[ $choice == design ]] && [[ -z ${PENPOT_MCP_TOKEN:-} ]] && command -v agent-vault >/dev/null 2>&1; then
+    if tok=$(agent-vault use 'penpot-mcp-key' --project YOUR_PROJECT -- 'printf %s "$VAULT_PASSWORD"' 2>/dev/null) && [[ -n $tok ]]; then
+      export PENPOT_MCP_TOKEN="$tok"
+    else
+      printf 'ocp: Penpot MCP key недоступен в Vault (agent-vault status central / login central)\n' >&2
+    fi
+    unset tok
+  fi
+
+  # Контракт сессий: создать недостающие AGENT_CONTEXT/ROADMAP/SESSION_INDEX/
+  # SESSION_PLAYBOOK. Идемпотентно, существующие файлы не перезаписываются.
+  if [[ ${OC_SESSION_INIT:-1} != 0 ]] && command -v oc-session-init.py >/dev/null 2>&1; then
+    oc-session-init.py --apply --quiet 2>/dev/null || true
+  fi
+
+  # Продолжаем последнюю сессию проекта, если пользователь не выбрал сессию сам.
+  resume=(--continue)
+  for arg in "$@"; do
+    case "$arg" in
+      -c|--continue|-s|--session|--session=*) resume=(); break ;;
+    esac
+  done
+
+  exec opencode --standalone "${resume[@]}" "$@"
+}
+
+exec_repo() {
+  local repo="${OCP_REPO:-$HOME/.local/share/opencode/opencode-synced/repo}"
+  if [[ ! -d $repo/.git ]]; then
+    die "проект конфигурации не найден: $repo (задайте OCP_REPO)"
+  fi
+  cd "$repo"
+  exec opencode --standalone "$@"
+}
+
+menu() {
+  command -v fzf >/dev/null 2>&1 || { usage; exit 0; }
+  local mode profile choice f lines=()
+  mode=$(printf '%s\n' \
+    'tui     — TUI в профиле (--standalone)' \
+    'serve   — сервер одного профиля (web/Desktop)' \
+    'multi   — несколько серверов сразу (web/Desktop)' \
+    'switch  — сменить профиль сервера на лету' \
+    'status  — статус серверов' \
+    'access  — ссылки сопряжения и пароли для web/Desktop' \
+    'stop    — остановить сервер' \
+    'repo    — проект конфигурации (сессии конфига)' |
+    fzf --prompt='opencode mode> ' --height=14 --reverse) || exit 130
+  mode=${mode%% *}
+
+  case "$mode" in
+    tui)
+      profile=$(pick_profile) || exit 130
+      exec_tui "$profile"
+      ;;
+    serve)
+      profile=$(pick_profile) || exit 130
+      start_server "$profile"
+      ;;
+    multi)
+      mapfile -t lines < <(pick_profiles)
+      ((${#lines[@]} > 0)) || exit 130
+      local p rc=0
+      for p in "${lines[@]}"; do
+        [[ -n $p ]] || continue
+        start_server "$p" || rc=1
+      done
+      print_status
+      exit "$rc"
+      ;;
+    switch)
+      profile=$(pick_profile 'new profile> ') || exit 130
+      switch_server "$profile"
+      ;;
+    repo)
+      exec_repo
+      ;;
+    status)
+      print_status
+      ;;
+    access)
+      access_cmd
+      ;;
+    stop)
+      stop_cmd
+      ;;
+  esac
+}
+
+case "${1:-}" in
+  '')            menu ;;
+  -h|--help)     usage ;;
+  serve)         shift; serve_cmd "$@" ;;
+  switch)        shift; switch_cmd "$@" ;;
+  status)        print_status ;;
+  access|pair)   shift; access_cmd "$@" ;;
+  stop)          shift; stop_cmd "$@" ;;
+  repo|config)   shift; exec_repo "$@" ;;
+  *)
+    validate_profile "$1"
+    profile=$1
+    shift
+    exec_tui "$profile" "$@"
+    ;;
+esac

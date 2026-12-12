@@ -15,6 +15,18 @@ def load_jsonc(path: Path) -> dict:
     return json.loads(text)
 
 
+def skill_allowlist(cfg: dict) -> dict:
+    """Return the skill ID -> effect map from V2 `permissions` (or legacy)."""
+    legacy = (cfg.get("permission") or {}).get("skill")
+    if isinstance(legacy, dict):
+        return legacy
+    allow: dict[str, str] = {}
+    for rule in cfg.get("permissions", []):
+        if rule.get("action") == "skill":
+            allow[rule["resource"]] = rule["effect"]
+    return allow
+
+
 def load_schema() -> dict:
     schema = json.loads(
         (Path(__file__).parent / "schema/opencode-config.json").read_text()
