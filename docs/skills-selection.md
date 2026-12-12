@@ -12,7 +12,7 @@
 ## Принцип: least privilege по профилям
 
 - `"*": "deny"` в каждом профиле — иначе в контекст попадают описания всех
-  **103** скилла на каждый turn.
+  **104** скилла на каждый turn.
 - В allowlist — только имена, реально существующие в `config/skills/`;
   это проверяют `tests/test_skills.py` и `tests/test_profiles_structure.py`.
 - Общее ядро (15 скиллов) одинаково во всех профилях: `cavecrew`, `caveman*`
@@ -26,13 +26,13 @@
 
 | Профиль | Скиллов | Дополнительно к общему ядру |
 |---|---|---|
-| `dev` | 40 | языки и фреймворки (`python`, `nextjs-react-typescript`, `fastapi-python`, `accessibility-a11y`, `webapp-testing`, `web-scraping`), TDD/ревью (`test-driven-development`, `requesting-code-review`, `finishing-a-development-branch`, `brainstorming`), AppSec (`security-audit`, `security-secrets`, `security-docker`, `jwt-security`, `python-cybersecurity-tool-development`), данные (`postgresql-optimization`, `postgresql-table-design`, `supabase-postgres-best-practices`), контейнеры (`docker-kubernetes`, `docker-build-strategies`), `log-analysis`, `devops-rollout-plan` |
-| `infra` | 39 | IaC (`proxmox-admin`, `ansible-validator`, `terraform-skill`), эксплуатация (`devops-troubleshooter`, `devops-rollout-plan`, `log-analysis`), on-call (`oncall-irm`, `alerting-oncall`, `incident-runbook-templates`, `postmortem-writer`, `kpi-dashboard-design`), сеть/пакеты (`traffic-analysis-pcap`, `wireshark-analysis`), AppSec и данные |
-| `net` | 35 | оборудование и прошивки (`mikrotik-routeros-rsc`, `routeros-fundamentals`, `openwrt-config`, `openwrt-procd-init`, `openwrt-image-build`, `podkop-openwrt-guide`), firewall/VLAN (`configuring-pfsense-firewall-rules`, `homelab-vlan-segmentation`), диагностика (`active-network-recon`, `network-101`, `enumerating-network-services`, `wireshark-analysis`, `traffic-analysis-pcap`, `analyzing-network-traffic-with-wireshark`), `security-audit`, `security-secrets` |
-| `sec` | 46 | CTF (`ctf-web`, `ctf-pwn`, `ctf-reverse`, `ctf-crypto`, `ctf-forensics`, `ctf-osint`, `ctf-malware`), pentest (`pentest-expert`, `penetration-testing`, `mode-pentest`, `sqlmap-database-pentesting`, `smtp-penetration-testing`, `web-security-expert`), exploit/RE (`exploit-dev-expert`, `mode-exploit`, `reverse-engineer`), malware/forensics (`malware-analyst`, `memory-forensics-volatility`, `steganography-techniques`), threat intel, pcap |
-| `ot` | 20 | `analyzing-network-traffic-with-wireshark`, `traffic-analysis-pcap`, `wireshark-analysis`, `ot-network-audit` + `security-audit`; набор намеренно узкий (least privilege для АСУ ТП) |
-| `mgnt` | 21 | `to-prd`, `breakdown-epic-pm`, `brainstorming`, `requesting-code-review` |
-| `design` | 28 | вёрстка и a11y (`accessibility-a11y`, `nextjs-react-typescript`, `webapp-testing`), дизайн (`design-toolkit`, `drawio-diagrams`, `kpi-dashboard-design`), поиск и ревью (`find-skills`, `requesting-code-review`, `finishing-a-development-branch`, `test-driven-development`), `brainstorming`, `web-scraping`, `agent-vault` |
+| `dev` | 41 | языки и фреймворки (`python`, `nextjs-react-typescript`, `fastapi-python`, `accessibility-a11y`, `webapp-testing`, `web-scraping`), TDD/ревью (`test-driven-development`, `requesting-code-review`, `finishing-a-development-branch`, `brainstorming`), AppSec (`security-audit`, `security-secrets`, `security-docker`, `jwt-security`, `python-cybersecurity-tool-development`), данные (`postgresql-optimization`, `postgresql-table-design`, `supabase-postgres-best-practices`), контейнеры (`docker-kubernetes`, `docker-build-strategies`), `log-analysis`, `devops-rollout-plan` |
+| `infra` | 40 | IaC (`proxmox-admin`, `ansible-validator`, `terraform-skill`), эксплуатация (`devops-troubleshooter`, `devops-rollout-plan`, `log-analysis`), on-call (`oncall-irm`, `alerting-oncall`, `incident-runbook-templates`, `postmortem-writer`, `kpi-dashboard-design`), сеть/пакеты (`traffic-analysis-pcap`, `wireshark-analysis`), AppSec и данные |
+| `net` | 36 | оборудование и прошивки (`mikrotik-routeros-rsc`, `routeros-fundamentals`, `openwrt-config`, `openwrt-procd-init`, `openwrt-image-build`, `podkop-openwrt-guide`), firewall/VLAN (`configuring-pfsense-firewall-rules`, `homelab-vlan-segmentation`), диагностика (`active-network-recon`, `network-101`, `enumerating-network-services`, `wireshark-analysis`, `traffic-analysis-pcap`, `analyzing-network-traffic-with-wireshark`), `security-audit`, `security-secrets` |
+| `sec` | 47 | CTF (`ctf-web`, `ctf-pwn`, `ctf-reverse`, `ctf-crypto`, `ctf-forensics`, `ctf-osint`, `ctf-malware`), pentest (`pentest-expert`, `penetration-testing`, `mode-pentest`, `sqlmap-database-pentesting`, `smtp-penetration-testing`, `web-security-expert`), exploit/RE (`exploit-dev-expert`, `mode-exploit`, `reverse-engineer`), malware/forensics (`malware-analyst`, `memory-forensics-volatility`, `steganography-techniques`), threat intel, pcap |
+| `ot` | 21 | `analyzing-network-traffic-with-wireshark`, `traffic-analysis-pcap`, `wireshark-analysis`, `ot-network-audit` + `security-audit`; набор намеренно узкий (least privilege для АСУ ТП) |
+| `mgnt` | 22 | `to-prd`, `breakdown-epic-pm`, `brainstorming`, `requesting-code-review` |
+| `design` | 29 | вёрстка и a11y (`accessibility-a11y`, `nextjs-react-typescript`, `webapp-testing`), дизайн (`design-toolkit`, `drawio-diagrams`, `kpi-dashboard-design`), поиск и ревью (`find-skills`, `requesting-code-review`, `finishing-a-development-branch`, `test-driven-development`), `brainstorming`, `web-scraping`, `agent-vault` |
 
 Точный список — в правилах `skill` массива `permissions` соответствующего `opencode.jsonc`.
 

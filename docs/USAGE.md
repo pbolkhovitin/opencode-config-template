@@ -290,7 +290,8 @@ OPENCODE_DB=~/.local/share/opencode/profiles/infra.db ocp serve infra
 ```
 
 Архитектура оркестратора с маршрутизацией задач, изоляцией профилей и
-вариантами общей/раздельных БД — [architecture-profile-server-orchestration.md](architecture-profile-server-orchestration.md).
+вариантами общей/раздельных БД описана в приватной документации репозитория
+(в публичную копию архитектуры не входят).
 
 ## Проект с несколькими профилями
 
@@ -509,7 +510,7 @@ oc-mgnt              # mgnt profile
 ## Skills
 
 Все профили используют единый каталог `~/.config/opencode/skills/` (`skills.paths`),
-allowlist скиллов задаётся правилами `skill` в `permissions` каждого профиля. Всего **103** скилла
+allowlist скиллов задаётся правилами `skill` в `permissions` каждого профиля. Всего **104** скилла
 в `config/skills/`; в контекст профиля попадают только разрешённые (15–46).
 
 Набор **caveman** (8 скиллов):
